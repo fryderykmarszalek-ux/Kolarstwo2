@@ -631,6 +631,12 @@ uporządkuj, żeby użytkownik widział co, jak i gdzie”.
   niż FTP, jedno dotknięcie przepisuje go do FTP — jak akceptacja wyniku testu w Zwifcie. Zastępuje
   ciche przepisywanie przy wyłączaniu kalkulatora (`przyWylaczeniu`, usunięte). Strona nigdy nie zmienia
   FTP sama.
+- **„Cofnij” po „Ustaw jako FTP”** (14.11.2026, Fryderyk: „nie mogę tego cofnąć”): ten sam przycisk
+  zmienia się w „↺ Cofnij” i przywraca FTP sprzed przepisania; znika, gdy FTP zmieni się ręcznie.
+  **Przycisk niewidoczny ZAJMUJE miejsce** (`visibility: hidden`, nie `display: none`), a na wąskim
+  ekranie źródło i przycisk stoją zawsze w dwóch liniach — inaczej pojawienie się przycisku albo zmiana
+  napisu przesuwały wszystko niżej (zmierzone: 17 → 36 px na iPhonie 15 Pro; sonda to łapie).
+  Tętno nie ma takiego przycisku — nic tam nie przepisuje jednej wartości w drugą.
 - Kafelki wyniku: tylko W′ przy CP (próg jest w okienku, W/kg przy FTP).
 - **„Tętno spocz.”, nie „Tętno spoczynkowe”** — pełna etykieta łamała się na iPhonie SE i pola stały
   nierówno (złapane miarą: „etykieta parametru w dwóch liniach; pola parametrów nierówno”).

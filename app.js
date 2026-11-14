@@ -447,7 +447,10 @@
         if (PO) {
           el.progW = h('span', { class: 'tp-sk-prog-w' });
           el.progZ = h('span', { class: 'tp-sk-prog-z' });
-          el.ustaw = h('button', { class: 'tp-sk-ustaw', type: 'button' }, ik('arrow-left', 'bold'), h('span', { text: PO.przycisk }));
+          // jeden przycisk, dwa stany: „← Ustaw jako FTP”, a po przepisaniu „↺ Cofnij” (wraca poprzednie FTP).
+          // Niewidoczny przycisk ZAJMUJE miejsce (visibility), więc pojawianie się go nic pod spodem nie przesuwa.
+          el.ustawIk = ik('arrow-left', 'bold'); el.ustawT = h('span', { text: PO.przycisk });
+          el.ustaw = h('button', { class: 'tp-sk-ustaw', type: 'button' }, el.ustawIk, el.ustawT);
           el.prog = h('div', { class: 'tp-pole tp-sk-prog' },
             h('div', { class: 'tp-pole-g' }, h('span', { id: pid('prog-t'), text: PO.etykieta })),
             h('div', { class: 'tp-sk-prog-okno', role: 'status', 'aria-labelledby': pid('prog-t') },
@@ -474,6 +477,7 @@
         // ── stan ──
         let st = null;                         // zapisane ustawienia w chwili wejścia w sekcję
         let auto = true, metoda = Object.keys(S.METODY)[0];
+        let cofnijFtp = null;                  // { z, na } — FTP przed i po „Ustaw jako FTP”, do „Cofnij”
         let dod = {};                          // stan przełączników modułu, np. { ftpAuto: false }
         let gr = pustaGr();                    // granice stref własnych: górne granice Z1…Z(n−1); null = puste pole
         let pokazBladWl = false;               // błąd stref własnych widać dopiero po wyjściu z listy albo przy „Zapisz”
@@ -552,7 +556,15 @@
           el.progJ.hidden = !p.wartosc;
           el.prog.classList.toggle('pusty', !p.wartosc);
           el.progZ.textContent = p.zrodlo;
-          el.ustaw.hidden = !(auto && p.wartosc && metoda !== 'ftp' && p.wartosc !== d[PO.doPola]);
+          // „Cofnij” tylko póki FTP stoi na wartości z „Ustaw jako FTP”; inaczej „Ustaw”, gdy próg różni się od FTP
+          if (cofnijFtp && wej[PO.doPola].value !== cofnijFtp.na) cofnijFtp = null;
+          const tryb = cofnijFtp ? 'cofnij' : auto && p.wartosc && metoda !== 'ftp' && p.wartosc !== d[PO.doPola] ? 'ustaw' : '';
+          el.ustaw.dataset.tryb = tryb;
+          el.ustaw.classList.toggle('ukryty', !tryb);
+          el.ustaw.tabIndex = tryb ? 0 : -1;
+          if (tryb) el.ustaw.removeAttribute('aria-hidden'); else el.ustaw.setAttribute('aria-hidden', 'true');
+          el.ustawT.textContent = tryb === 'cofnij' ? 'Cofnij' : PO.przycisk;
+          el.ustawIk.className = `ph-bold ph-${tryb === 'cofnij' ? 'arrow-counter-clockwise' : 'arrow-left'}`;
         }
         // kafelki wyniku metody (moc: W′ przy CP)
         function rysujWynik() {
@@ -592,11 +604,18 @@
         }
         el.auto.addEventListener('click', () => ustawAuto(!auto));
         // „Ustaw jako FTP”: wyliczony próg (z testu albo CP) przechodzi do pola FTP
+        // … i „Cofnij”: przywraca FTP sprzed przepisania (dopóki nikt go w międzyczasie nie zmienił)
         if (PO) el.ustaw.addEventListener('click', () => {
-          const p = S.progAktualny(auto, metoda, dane());
-          if (!p.wartosc) return;
-          wej[PO.doPola].value = String(p.wartosc); bladWej(PO.doPola, '');
-          rysuj(); wej[PO.doPola].focus();
+          const pole = wej[PO.doPola];
+          if (el.ustaw.dataset.tryb === 'cofnij' && cofnijFtp) { pole.value = cofnijFtp.z; cofnijFtp = null; }
+          else if (el.ustaw.dataset.tryb === 'ustaw') {
+            const p = S.progAktualny(auto, metoda, dane());
+            if (!p.wartosc) return;
+            cofnijFtp = { z: pole.value, na: String(p.wartosc) };
+            pole.value = cofnijFtp.na;
+          } else return;
+          bladWej(PO.doPola, odczyt(PO.doPola).blad && pole.value ? odczyt(PO.doPola).blad : '');
+          rysuj(); el.ustaw.focus();
         });
         DODATKOWE.forEach((x) => przel[x.klucz].addEventListener('click', () => { dod[x.klucz] = !dod[x.klucz]; rysuj(); }));
         // „Dostosuj ręcznie”: wyliczone strefy przechodzą do własnych, kalkulator się wyłącza
@@ -658,7 +677,7 @@
             auto = st.auto; metoda = st.metoda; gr = st.wlasne ? st.wlasne.slice() : pustaGr();
             dod = Object.fromEntries(DODATKOWE.map((x) => [x.klucz, !!st[x.klucz]]));
             WEJ.forEach((k) => { wej[k].value = tekstWej(st[k]); bladWej(k, ''); });
-            el.rel.textContent = ''; pokazBladWl = false;
+            el.rel.textContent = ''; pokazBladWl = false; cofnijFtp = null;
             rysuj();
           },
           // { u } do zapisu albo { fokus } — pole do poprawy. Pola widoczne muszą być poprawne;
