@@ -357,7 +357,7 @@ animacja (zasada żywego pola)”. **Zastępuje listę wierszy z 12.11** (niżej
 - Klasa `tp-sekcja` zostaje na kaflach — po niej podpina się otwieranie widoku (rejestr `sekcje`, bez zmian).
 - **„Sprzęt”** — od 5.12 trzy propozycje do wyboru (podsekcja niżej); do tego dnia pusty widok.
 - Sonda `testy/kafle.js`: 4 urządzenia (iPad kursorem i dotykiem, iPhone 15 Pro, SE) + układ co 10 px od 320
-  do 1400 przy wysokości 820 i 568 = 2255 kontroli. **8 mutacji złapanych** (kafle w kolumnie, ruch urwany
+  do 1400 przy wysokości 820 i 568 = 2254 kontroli. **8 mutacji złapanych** (kafle w kolumnie, ruch urwany
   przy zjechaniu, brak ruchu po najechaniu, kafle nie do dołu okna, pusty widok Sprzęt niewidoczny, ruch na
   dotyku, mały rysunek, kafle bez odstępu). Pierwsza wersja dawała na iPhonie SE rysunek 59 px w kaflu 83 px
   — złapane miarą, kafel na ≤ 400 px ma węższy margines.
