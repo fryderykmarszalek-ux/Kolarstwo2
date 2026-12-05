@@ -1,0 +1,9 @@
+// Pliki testowe: pasy (1200×800 PNG), duże zdjęcie (4000×3000 JPEG), portret (800×1200), plik tekstowy
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const p = await b.newPage();
+  const zrob = (w, h, typ, rys) => p.evaluate(([w, h, typ, rys]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); new Function('x', 'w', 'h', rys)(x, w, h); return c.toDataURL(typ, 0.92).split(',')[1]; }, [w, h, typ, rys]);
+  fs.writeFileSync('dane/t-pasy.png', Buffer.from(await zrob(1200, 800, 'image/png', "x.fillStyle='#e53935';x.fillRect(0,0,300,h);x.fillStyle='#43a047';x.fillRect(300,0,600,h);x.fillStyle='#1e88e5';x.fillRect(900,0,300,h);"), 'base64'));
+  fs.writeFileSync('dane/t-duze.jpg', Buffer.from(await zrob(4000, 3000, 'image/jpeg', "const g=x.createRadialGradient(w/2,h/2,100,w/2,h/2,2400);g.addColorStop(0,'#ffd28a');g.addColorStop(.5,'#ff7a59');g.addColorStop(1,'#2b2d6e');x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<4000;i++){x.fillStyle=`hsla(${i%360},70%,60%,.25)`;x.beginPath();x.arc(Math.random()*w,Math.random()*h,Math.random()*30,0,7);x.fill();}"), 'base64'));
+  fs.writeFileSync('dane/t-portret.jpg', Buffer.from(await zrob(800, 1200, 'image/jpeg', "const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8ec5fc');g.addColorStop(1,'#e0c3fc');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#f5c9a8';x.beginPath();x.arc(w/2,h/2-60,170,0,7);x.fill();x.fillStyle='#3d2b1f';x.beginPath();x.arc(w/2,h/2-130,175,Math.PI,0);x.fill();x.fillStyle='#2a6fd6';x.beginPath();x.ellipse(w/2,h/2+330,300,220,0,Math.PI,0);x.fill();"), 'base64'));
+  fs.writeFileSync('dane/t-tekst.txt', 'to nie jest zdjęcie');
+  await b.close(); for (const f of ['dane/t-pasy.png', 'dane/t-duze.jpg', 'dane/t-portret.jpg']) console.log(f, fs.statSync(f).size, 'B'); })();

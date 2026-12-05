@@ -1,0 +1,27 @@
+# Sondy (testy) Kolarstwa 2
+
+Skrypty, którymi sprawdzana jest każda zmiana w oknie profilu (Playwright + Chromium, Node).
+Do 5.12.2026 leżały tylko w pamięci jednej sesji czatu — przeniesione tu, żeby nowa sesja ich nie straciła.
+
+## Jak uruchomić
+1. Z katalogu repo: `python3 -m http.server 8702 --bind 127.0.0.1` (strona), a do mutacji
+   z katalogu `testy/`: `python3 -m http.server 8711 --bind 127.0.0.1`.
+2. Z katalogu `testy/`: `node strefy-moc.js` itd. `JEDNO=1` = tylko pierwsze urządzenie,
+   `U=adres` = inna kopia strony. Część sond czyta pliki CSS spod `/home/user/kolarstwo2/` — w innym
+   miejscu poprawić ścieżkę.
+3. `wszystko.sh` puszcza całą regresję i przegląd 21 urządzeń (porównanie z `dane/urzadzenia-wzorzec.txt`).
+4. Mutacje: `mutuj.sh <nazwa> <plik> <sed>` robi kopię strony z celowym błędem w `mut/<nazwa>/`
+   (katalog `mut/` jest w .gitignore) — sonda MUSI ją złapać.
+
+## Najważniejsze
+| Sonda | Co sprawdza |
+|---|---|
+| `strefy-hr-test.js`, `strefy-moc-test.js` | kalkulatory stref, niezależnie, na całych zakresach wejść |
+| `strefy-hr.js`, `strefy-moc.js` | zakładki Tętno i Moc na 4 urządzeniach |
+| `miara-hr-uklad.js`, `miara-pw-uklad.js` | układ stref co 10 px od 320 do 1400 |
+| `bez-notatek.js` | strażnik tekstów (CLAUDE.md §1a) |
+| `najechanie.js` | reakcja na kursor (§4a) |
+| `profil.js`, `edycja.js`, `zdjecie.js`, `urodziny.js`, `pytanie.js` | okno profilu |
+| `cialo.js`, `talia-sonda.js`, `waga-sonda.js`, `miara-*.js`, `podpisy*.js` | Budowa ciała i dziennik masy |
+| `urzadzenia.js` | przegląd 21 urządzeń |
+| `podglad-*.js` | zrzuty ekranu do obejrzenia |

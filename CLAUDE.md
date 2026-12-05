@@ -100,6 +100,7 @@ wspolne/strefy-tetna.js         strefy tętna: 4 metody (% maks., Karvonen, Frie
 wspolne/strefy-mocy.js          strefy mocy: 7 poziomów Coggana z FTP, testu 20 min, rampy albo CP; strefy własne
 archiwum/runda-{1,2,3}/         propozycje z rund, nietknięte (każda z własną kopią wspolne/)
 docs/burza-mozgow*.md           notatki z rund
+testy/                          sondy (Playwright) i testy kalkulatorów — testy/README.md
 style/trener/index.html         przekierowanie ze starego adresu, zachowuje #widok
 ```
 
@@ -653,6 +654,23 @@ Fryderyk (12.11.2026): **tylko dane zdrowotne i fizyczne, informacje o nim — n
 treningów.** Lista pomysłów do wyboru: `docs/profil-pomysly.md` (85 pozycji z źródłami).
 **Nic z niej nie jest jeszcze decyzją** — wybiera Fryderyk. **Dane zdrowotne nigdy do `dane.js`
 ani żadnego pliku w repo** — repo jest publiczne.
+
+## 5b. NA CZYM STANĘLIŚMY — 5.12.2026 (przeniesienie do nowej sesji)
+
+Poprzedni czat zapełnił się i Fryderyk przeniósł pracę do nowej sesji. Cały postęp jest w repo
+(commity do `9d1b03d`) i w tym pliku. **Sondy (testy) są w `testy/`** — instrukcja w `testy/README.md`;
+do 5.12 żyły tylko w pamięci starej sesji.
+
+- **Zrobione:** okno „Athlete’s profile” — edycja, zdjęcie, data urodzenia, Budowa ciała (BMI WHO,
+  WHtR NICE, dziennik masy), Strefy treningowe (Tętno i Moc: Parametry + kalkulator + strefy własne).
+- **Otwarte pytanie do Fryderyka:** „Moc progowa” — okienko z wyliczonym progiem (tak jest teraz),
+  czy drugie POLE do wpisania? Czeka na odpowiedź.
+- **Zamiar na później:** przełącznik „Aktualizuj FTP z jazd” (zapisany, jeszcze nic nie robi — §5a).
+- **Kierunki, które mu zaproponowałem 5.12 (wybór należy do niego):** 1) podłączyć prawdziwe jazdy
+  z `Kolarstwo/surowe/` — moja rekomendacja, reszta strony stoi na danych zmyślonych; 2) wspólny
+  zapis w chmurze; 3) czas w strefach / TSS / forma z prawdziwych jazd; 4) automat FTP; 5) kolejne
+  sekcje profilu z `docs/profil-pomysly.md`; 6) AI na koniec.
+- Ryzyko nazwane wprost (stara strona, CLAUDE.md §9): budowanie strony wypierające trening.
 
 ## 6. Otwarte, nierozstrzygnięte
 

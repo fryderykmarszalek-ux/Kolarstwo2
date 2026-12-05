@@ -1,0 +1,109 @@
+iPhone SE (1. gen) 320
+  pulpit: ucięte 4: small „31,1 km · 1 h 00 · 168 W” (117>86); small „34,6 km · 1 h 15 · 192 W” (117>86); small „21,6 km · 45 · 140 W” (104>86) | małe pod palec 8: a.aktywny „Dzisiaj” 49×32; a „Kalendarz” 72×32; a „Jazdy” 44×32; a „Postępy” 63×32 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 11: a „Dzisiaj” 49×32; a.aktywny „Kalendarz” 72×32; a „Jazdy” 44×32; a „Postępy” 63×32
+  jazdy: małe pod palec 8: a „Dzisiaj” 49×32; a „Kalendarz” 72×32; a.aktywny „Jazdy” 44×32; a „Postępy” 63×32
+  postepy: ucięte 4: span „21 cze · Do Warki i z powrotem” (166>95); span „19 wrz · Szybka runda: Słomczyn” (178>95); span „26 paź · pomiar z trenażera” (148>95) | małe pod palec 14: a „Dzisiaj” 49×32; a „Kalendarz” 72×32; a „Jazdy” 44×32; a.aktywny „Postępy” 63×32
+  analiza: małe pod palec 5: a „Dzisiaj” 49×32; a „Kalendarz” 72×32; a „Jazdy” 44×32; a „Postępy” 63×32
+iPhone SE (3. gen) 375
+  pulpit: ucięte 2: small „31,1 km · 1 h 00 · 168 W” (117>114); small „34,6 km · 1 h 15 · 192 W” (117>114) | małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 7: button.s-btn „Dziś” 52×29; button.s-wpis „Sweet spot · Makuri Temple Loop35,1 km ·” 38×24; button.s-wpis „Długa niedziela: Góra Kalwaria86,2 km · ” 38×24; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 38×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: ucięte 4: span „21 cze · Do Warki i z powrotem” (166>123); span „19 wrz · Szybka runda: Słomczyn” (178>123); span „26 paź · pomiar z trenażera” (148>123) | małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPhone 15 Pro 393
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 7: button.s-btn „Dziś” 52×29; button.s-wpis „Sweet spot · Makuri Temple Loop35,1 km ·” 40×24; button.s-wpis „Długa niedziela: Góra Kalwaria86,2 km · ” 40×24; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 40×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: ucięte 3: span „21 cze · Do Warki i z powrotem” (166>132); span „19 wrz · Szybka runda: Słomczyn” (178>132); span „26 paź · pomiar z trenażera” (148>132) | małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPhone 15 Pro Max 430
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 7: button.s-btn „Dziś” 52×29; button.s-wpis „Sweet spot · Makuri Temple Loop35,1 km ·” 45×24; button.s-wpis „Długa niedziela: Góra Kalwaria86,2 km · ” 45×24; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 45×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: ucięte 2: span „21 cze · Do Warki i z powrotem” (166>150); span „19 wrz · Szybka runda: Słomczyn” (178>150) | małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPhone 15 Pro poziomo 852
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 2: button.s-btn „Dziś” 52×29; button.s-wpis „Fuego Flats21,6 km · 45 · 140 W” 81×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Mini 768
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 3: button.s-btn „Dziś” 52×29; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 86×24; button.s-wpis „Fuego Flats21,6 km · 45 · 140 W” 86×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Mini poziomo 1024
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>58); small „86,2 km · 3 h 03” (84>58); small „31,1 km · 1 h 00 · 168 W” (117>58) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad emulowany pion 656
+  pulpit: ucięte 3: small „31,1 km · 1 h 00 · 168 W” (117>101); small „34,6 km · 1 h 15 · 192 W” (117>101); small „21,6 km · 45 · 140 W” (104>101) | małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad emulowany poziomo 944
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 6: small „35,1 km · 1 h 01 · 218 W” (116>89); small „31,1 km · 1 h 00 · 168 W” (117>89); small „34,6 km · 1 h 15 · 192 W” (117>89) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Fryderyka pion 820
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 3: button.s-btn „Dziś” 52×29; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 93×24; button.s-wpis „Fuego Flats21,6 km · 45 · 140 W” 93×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Fryderyka poziomo 1180
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>59); small „86,2 km · 3 h 03” (84>59); small „31,1 km · 1 h 00 · 168 W” (117>59) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Fryderyka poziomo, pasek Safari 1180x700
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>59); small „86,2 km · 3 h 03” (84>59); small „31,1 km · 1 h 00 · 168 W” (117>59) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Pro 11 834
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: małe pod palec 3: button.s-btn „Dziś” 52×29; button.s-wpis „Tempus Fugit31,1 km · 1 h 00 · 168 W” 95×24; button.s-wpis „Fuego Flats21,6 km · 45 · 140 W” 95×24
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Pro 11 poziomo 1194
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>61); small „86,2 km · 3 h 03” (84>61); small „31,1 km · 1 h 00 · 168 W” (117>61) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Pro 13 1032
+  pulpit: małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>59); small „86,2 km · 3 h 03” (84>59); small „31,1 km · 1 h 00 · 168 W” (117>59) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+iPad Pro 13 poziomo 1376
+  pulpit: ucięte 6: small „31,1 km · 1 h 00 · 168 W” (117>79); small „34,6 km · 1 h 15 · 192 W” (117>79); small „21,6 km · 45 · 140 W” (104>79) | małe pod palec 4: button „90 dni” 59×25; button „180 dni” 65×25; button „Rok” 45×25; button „Całość” 65×25 | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 7: small „35,1 km · 1 h 01 · 218 W” (116>87); small „31,1 km · 1 h 00 · 168 W” (117>87); small „34,6 km · 1 h 15 · 192 W” (117>87) | małe pod palec 1: button.s-btn „Dziś” 52×29
+  jazdy: małe pod palec 4: input „Szukaj jazdy” 194×20; button „Wszystkie” 83×25; button „Szosa” 58×25; button „Zwift” 53×25
+  postepy: małe pod palec 10: button „Tydzień” 67×25; button „Miesiąc” 68×25; button „Rok” 45×25; button „Całość” 65×25
+  analiza: małe pod palec 1: a „Jazdy” 35×13
+MacBook Air 13 1280
+  pulpit: drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 11: small „35,1 km · 1 h 01 · 218 W” (116>73); small „86,2 km · 3 h 03” (84>73); small „31,1 km · 1 h 00 · 168 W” (117>73)
+MacBook Pro 14 1512
+  pulpit: ucięte 3: small „31,1 km · 1 h 00 · 168 W” (117>98); small „34,6 km · 1 h 15 · 192 W” (117>98); small „21,6 km · 45 · 140 W” (104>98) | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 5: small „35,1 km · 1 h 01 · 218 W” (116>106); small „31,1 km · 1 h 00 · 168 W” (117>106); small „34,6 km · 1 h 15 · 192 W” (117>106)
+Laptop 1440
+  pulpit: ucięte 4: small „31,1 km · 1 h 00 · 168 W” (117>88); small „34,6 km · 1 h 15 · 192 W” (117>88); small „21,6 km · 45 · 140 W” (104>88) | drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+  kalendarz: ucięte 6: small „35,1 km · 1 h 01 · 218 W” (116>96); small „31,1 km · 1 h 00 · 168 W” (117>96); small „34,6 km · 1 h 15 · 192 W” (117>96)
+Monitor FHD 1920
+  pulpit: drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px
+Monitor 2K 2560
+  pulpit: drobny tekst 7: span „0” 10.5px; span „10′” 10.5px; span „20′” 10.5px

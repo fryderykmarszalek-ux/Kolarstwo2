@@ -1,0 +1,11 @@
+const { chromium, devices } = require('playwright');
+const [w, hgt, plik, dotyk] = process.argv.slice(2);
+(async () => { const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: +w, height: +hgt }, deviceScaleFactor: 1, hasTouch: !!dotyk, isMobile: !!dotyk, reducedMotion: 'reduce' });
+  await c.route('**/*', (r) => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
+  const p = await c.newPage(); const bl = []; p.on('pageerror', (e) => bl.push(String(e)));
+  await p.goto('http://127.0.0.1:8702/#pulpit'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+  await p.click('.tp-bok-ja'); await p.waitForTimeout(250); await p.screenshot({ path: plik + '-profil.png' });
+  await p.click('.tp-edytuj'); await p.waitForTimeout(300); await p.screenshot({ path: plik + '-edycja.png' });
+  await p.click('[data-plec="m"]'); await p.fill('#tp-imie', 'Fryderyk'); await p.waitForTimeout(350); await p.screenshot({ path: plik + '-edycja-m.png' });
+  console.log(plik, 'błędy:', bl.length ? bl : 0); await b.close(); })();
