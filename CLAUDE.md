@@ -433,8 +433,9 @@ i `wspolne/sprzet-widok.js` (widok).
   powrotu na górę przy zmianie zakładki, „Cofnij” nieprzywracające, kropki przy zerze rowerów, zwykły kursor na
   nieczynnym okienku, wielka litera ignorowana, Ctrl+A przełączające). Kontrola powrotu na górę przeszła mutację
   dopiero po poprawce: przełączenie literą i tak przewijało okno do fokusu, więc sprawdza się kliknięciem.
-  Do tego Sprzęt w strażniku „bez notatek” (dwie wstawione notatki złapane), w sondzie najechania (wyłączone reguły
-  najechania „Usuń rower” i zakładek złapane) i w sondzie kafli.
+  Wynik: **6271 kontroli, 0 błędów**. Do tego Sprzęt w strażniku „bez notatek” (4535 z 4535; dwie wstawione notatki
+  złapane), w sondzie najechania (137 z 137; wyłączone reguły najechania „Usuń rower” i zakładek złapane) i w sondzie
+  kafli (2254 z 2254). Pełna regresja 5.12: 25 sond bez błędu, przegląd 21 urządzeń identyczny.
 
 ### ~~Lista sekcji w oknie profilu~~ (12.11.2026, szkic Fryderyka — zastąpiona kaflami 5.12.2026; zasada widoku sekcji obowiązuje dalej)
 
