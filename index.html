@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="wspolne/ikony/fill/style.css?v=7">
   <link rel="stylesheet" href="wspolne/ikony/bold/style.css?v=7">
   <link rel="stylesheet" href="wspolne/web.css?v=8">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
   <div class="tp">
@@ -242,7 +242,7 @@
         <div class="tp-waga-lista" id="tp-waga-lista"></div>
         <div class="tp-toast" id="tp-toast" role="status" hidden><span id="tp-toast-t"></span><button type="button" id="tp-toast-cofnij">Cofnij</button></div>
       </form>
-      <!-- widok 5: Sprzęt — trzy propozycje (5.12.2026), treść buduje wspolne/sprzet-wersje.js -->
+      <!-- widok 5: Sprzęt — zakładki A Garaż · B Części · C Wyposażenie (5.12.2026), treść buduje wspolne/sprzet-widok.js -->
       <form class="tp-panel tp-panel-sekcja tp-panel-sprzet" id="tp-sprzet-form" novalidate aria-label="Sprzęt"></form>
     </div>
     <footer class="tp-okno-st">
@@ -255,6 +255,16 @@
   <dialog class="tp-pyt" id="tp-pyt-usun" aria-labelledby="tp-pyt-usun-t" tabindex="-1">
     <span class="tp-pyt-ik" aria-hidden="true"><i class="ph ph-trash"></i></span>
     <h3 id="tp-pyt-usun-t">Usunąć zdjęcie profilowe?</h3>
+    <div class="tp-pyt-st">
+      <button class="tp-przycisk" type="button" data-odp="nie">Nie</button>
+      <button class="tp-przycisk groz" type="button" data-odp="tak">Tak, usuń</button>
+    </div>
+  </dialog>
+  <!-- pytanie przed usunięciem roweru (Sprzęt → Garaż): nazwa roweru wpisywana przy otwarciu. Esc i dotknięcie obok = Nie -->
+  <dialog class="tp-pyt" id="tp-pyt-rower" aria-labelledby="tp-pyt-rower-t" aria-describedby="tp-pyt-rower-n" tabindex="-1">
+    <span class="tp-pyt-ik" aria-hidden="true"><i class="ph ph-trash"></i></span>
+    <h3 id="tp-pyt-rower-t">Usunąć rower?</h3>
+    <p class="tp-pyt-co" id="tp-pyt-rower-n"></p>
     <div class="tp-pyt-st">
       <button class="tp-przycisk" type="button" data-odp="nie">Nie</button>
       <button class="tp-przycisk groz" type="button" data-odp="tak">Tak, usuń</button>
@@ -294,9 +304,9 @@
   <script src="wspolne/talia.js?v=1"></script>
   <script src="wspolne/wykresy.js?v=8"></script>
   <script src="wspolne/apka.js?v=6"></script>
-  <script src="wspolne/sprzet.js?v=1"></script>
-  <script src="wspolne/sprzet-wersje.js?v=1"></script>
+  <script src="wspolne/sprzet.js?v=2"></script>
+  <script src="wspolne/sprzet-widok.js?v=1"></script>
   <script src="wspolne/web.js?v=8"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

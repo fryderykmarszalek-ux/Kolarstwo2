@@ -968,15 +968,15 @@
       };
     })();
 
-    // ───── sekcja „Sprzęt” — trzy propozycje do wyboru (5.12.2026), wspolne/sprzet-wersje.js ─────
-    // Prototypy: akcje („Wymieniono”) działają na kopii roboczej, „Zapisz” zostaje wyłączone — zapis powstanie dla wybranej wersji.
+    // ───── sekcja „Sprzęt” — zakładki A Garaż · B Części · C Wyposażenie (5.12.2026), wspolne/sprzet-widok.js ─────
+    // Akcje („Wymieniono”, „Usuń rower”) działają na kopii roboczej, „Zapisz” zostaje wyłączone — zapis przyjdzie z dodawaniem roweru.
     (function () {
       const f = okno.querySelector('#tp-sprzet-form');
       if (!f) return;
       f.addEventListener('submit', (e) => e.preventDefault());
       sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz() {
         zapisz.disabled = true;
-        if (window.SPRZET_WERSJE) window.SPRZET_WERSJE.otworz(f, { masaZawodnika: () => P.dane().masa });
+        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.otworz(f);
       } };
     })();
 

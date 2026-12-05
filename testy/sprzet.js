@@ -1,13 +1,14 @@
-// Sonda: zakładka „Sprzęt” — trzy propozycje do wyboru (5.12.2026). U=adres, JEDNO=1 (tylko iPad kursorem), URZ=SE (urządzenia
-// z tym w nazwie, bez przeglądu), BEZ_MIARY=1 (bez przeglądu szerokości), TYLKO_MIARA=1 (sam przegląd), SZER=320-400 (wycinek przeglądu).
-// Oczekiwane liczby (procent zużycia, stan, liczniki) liczy sonda SAMA z danych przykładowych — własną arytmetyką dat,
-// bez S.zuzycie — przy zegarze strony ustawionym na 5.12.2026.
-// Sprawdza: przełącznik wersji (wybór pamiętany), A — karuzela (strzałki, kropki, przewinięcie palcem), lista części
-// aktywnego roweru, rozwijanie wierszy, „Wymieniono” i „Cofnij”; B — liczniki, karty „wymaga uwagi”, grupy, historia,
-// wspólna kopia robocza z A; C — kropki stanu na rysunku, wybór kropką i wierszem, tryb „Ustawienie” z literami A–E,
-// podgląd kursorem bez udawania przypięcia, drugi rower z trenażerem; ponowne otwarcie zaczyna od czystej kopii.
-// Układ co 10 px od 320 do 1400 przy wysokości 820 i 568: nic poza oknem, żaden tekst nie ucięty ani poza swoim
-// pudełkiem, kropki i litery w polu rysunku i nie na sobie, litery nie na siodle, panel obok rysunku od 600 px treści.
+// Sonda: zakładka „Sprzęt” — A Garaż · B Części · C Wyposażenie (5.12.2026, wybór Fryderyka). U=adres, JEDNO=1 (tylko iPad
+// kursorem), URZ=SE (urządzenia z tym w nazwie, bez przeglądu), BEZ_MIARY=1 (bez przeglądu szerokości), TYLKO_MIARA=1 (sam przegląd),
+// SZER=320-400 (wycinek przeglądu).
+// Oczekiwane liczby (procent zużycia, stan, podpisy) liczy sonda SAMA z danych przykładowych — własną arytmetyką dat, bez S.zuzycie —
+// przy zegarze strony ustawionym na 5.12.2026. Dane bierze z pliku w repo, więc kopia strony z mutacją w danych też zostanie złapana.
+// Sprawdza: zakładki (ARIA, dotknięcie, ← → Home End, litery A B C z klawiatury — ale nie w polu tekstowym, nie przy okienku na
+// wierzchu i nie w innym widoku; nowa zakładka zaczyna od góry); A — karuzela (strzałki, kropki z plusem, palec), okienko
+// „Dodaj rower” nieczynne, „Usuń rower” z pytaniem (Nie / Esc / tło / Tak), pasek „Cofnij”, usunięcie obu rowerów; przewijanie okna
+// kółkiem/gładzikiem NAD kartami (błąd z 5.12.2026); B — zakładki rowerów zsynchronizowane z A, części, rozwijanie, „Wymieniono” /
+// „Cofnij”; C — trenażer i kask, bez licznika i pasa; ponowne otwarcie i przeładowanie.
+// Układ co 10 px od 320 do 1400 przy wysokości 820 i 568: nic poza oknem, żaden tekst nie ucięty ani poza swoim pudełkiem.
 const { chromium, devices } = require('playwright');
 const S = require('/home/user/kolarstwo2/wspolne/sprzet.js');
 const U = process.env.U || 'http://127.0.0.1:8702/';
@@ -17,20 +18,23 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
 const DZIS = '2026-12-05';
 const ymd = (s) => [+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)];
 const dni = (a, b) => Math.round((Date.UTC(...ymd(b)) - Date.UTC(...ymd(a))) / 864e5);
+const MIES = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const dataPl = (od, plus) => { const d = new Date(Date.UTC(...ymd(od)) + plus * 864e5); return `${d.getUTCDate()} ${MIES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const tys = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
 const ocz = (c, wl) => {
-  const t = S.CZESCI[c.typ], u = t.miara === 'km' ? Math.max(0, Math.round(wl.km - (c.odKm || 0))) : dni(c.od, DZIS), p = u / t.limit;
-  return { p, proc: `${Math.round(p * 100)}%`, stan: p >= 1 ? 'wymien' : p >= 0.8 ? 'wkrotce' : 'ok', nazwa: t.nazwa };
+  const t = S.CZESCI[c.typ], km = t.miara === 'km', u = km ? Math.max(0, Math.round(wl.km - (c.odKm || 0))) : dni(c.od, DZIS), p = u / t.limit, z = t.limit - u;
+  let reszta;
+  if (km) reszta = z >= 0 ? `Zostało ${tys(z)} km` : `Ponad limit o ${tys(-z)} km`;
+  else if (t.limit >= 60) reszta = z >= 0 ? `Do ${dataPl(c.od, t.limit)}` : `Po terminie ${Math.round(-z / 30.44) || 1} mies.`;
+  else reszta = z >= 0 ? `Za ${z} ${z === 1 ? 'dzień' : 'dni'}` : `Po terminie ${-z} dni`;
+  return { p, proc: `${Math.round(p * 100)}%`, stan: p >= 1 ? 'wymien' : p >= 0.8 ? 'wkrotce' : 'ok', nazwa: t.nazwa, krotko: t.krotko || t.nazwa, reszta };
 };
-const D = S.PRZYKLAD;
-const POZ = [...D.rowery.flatMap((r) => r.czesci.map((c) => ({ c, wl: r, o: ocz(c, r) }))), ...D.urzadzenia.flatMap((u) => u.czesci.map((c) => ({ c, wl: u, o: ocz(c, u) })))];
-const ILE = { wymien: 0, wkrotce: 0, ok: 0 }; POZ.forEach((x) => { ILE[x.o.stan]++; });
-const PILNE = POZ.filter((x) => x.o.stan !== 'ok').sort((a, b) => b.o.p - a.o.p);
-const rowerPoz = (r) => POZ.filter((x) => x.wl === r);
-const stanRoweru = (r) => { const w = rowerPoz(r), n = (s) => w.filter((x) => x.o.stan === s).length; return n('wymien') ? `${n('wymien')} do wymiany` : n('wkrotce') ? `${n('wkrotce')} wkrótce` : 'W porządku'; };
-const [SUP, TRK] = D.rowery;
-const najZuzyta = (lista) => [...lista].sort((a, b) => b.o.p - a.o.p)[0];
-const TRK_C = [...rowerPoz(TRK), ...POZ.filter((x) => x.wl.typ === 'trenazer')];   // TREK na trenażerze: + kalibracja
-const mm = (n) => String(n).replace('.', ',');
+const D = S.PRZYKLAD, [SUP, TRK] = D.rowery;
+const stanRoweru = (r) => { const w = r.czesci.map((c) => ocz(c, r).stan), n = (s) => w.filter((x) => x === s).length; return n('wymien') ? `${n('wymien')} do wymiany` : n('wkrotce') ? `${n('wkrotce')} wkrótce` : 'W porządku'; };
+const czesciOcz = (r) => r.czesci.map((c) => { const o = ocz(c, r); return `${o.nazwa} ${o.proc} | ${o.reszta}`; });
+const WYP = [['Trenażer', 'kalibracja'], ['Kask', 'wymiana']];
+const wypOcz = WYP.map(([n, typ]) => { const u = D.urzadzenia.find((x) => x.nazwa === n), c = u && u.czesci.find((x) => x.typ === typ); if (!c) return `${n} BRAK W DANYCH`; const o = ocz(c, u);
+  return `${n} ${o.proc} | ${o.nazwa === n ? o.reszta : `${o.krotko} · ${o.reszta.charAt(0).toLowerCase()}${o.reszta.slice(1)}`}`; });
 
 // ───── pomiary w przeglądarce ─────
 const UKLAD = () => {
@@ -40,38 +44,23 @@ const UKLAD = () => {
   const widoczny = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x !== sp.parentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.visibility === 'hidden' || cs.display === 'none') return false; } return true; };
   const nazwa = (e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`;
   sp.querySelectorAll('*').forEach((e) => {
-    if (e.ownerSVGElement || e.closest('.sp-a-tor') || !widoczny(e)) return;   // wnętrze rysunku przycina sam <svg>; karty karuzeli przewijają się we własnym torze
+    if (e.ownerSVGElement || e.closest('.sp-a-tor') || !widoczny(e)) return;   // karty karuzeli przewijają się we własnym torze
     const r = e.getBoundingClientRect(); if (!r.width) return;
     if (r.left < R.left - 0.5 || r.right > R.right + 0.5) out.wylewa.push(`${nazwa(e)} ${Math.round(r.left)}–${Math.round(r.right)} (okno ${Math.round(R.left)}–${Math.round(R.right)})`);
-    if (getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) out.uciete.push(`${nazwa(e)} „${e.textContent}”`);
   });
-  sp.querySelectorAll('.sp-a-tor *').forEach((e) => { if (widoczny(e) && getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) out.uciete.push(`${nazwa(e)} „${e.textContent}”`); });
-  const PUD = '.sp-b-stan > div, .sp-b-karta, .sp-b-pier, .sp-a-karta, .sp-a-stat > div, .sp-c-detal, .sp-wiersz, .sp-c-wiersz, .sp-pig, .sp-akcja, .sp-wersje button, .sp-c-zak button, .sp-c-tryb button, .sp-typ, .sp-c-spec > div, .sp-szcz > div, .sp-b-hist li, .sp-b-grupa header, .tp-toast';
+  sp.querySelectorAll('*').forEach((e) => { if (widoczny(e) && getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) out.uciete.push(`${nazwa(e)} „${e.textContent}”`); });
+  const PUD = '.sp-a-karta, .sp-a-stat > div, .sp-wiersz, .sp-pig, .sp-akcja, .sp-zak button, .sp-rowery button, .sp-typ, .sp-szcz > div, .tp-toast, .sp-a-dodaj, .sp-a-usun, .sp-pusto';
   const w = document.createTreeWalker(sp, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
     const n = w.currentNode; if (!n.textContent.trim()) continue; const el = n.parentElement; if (!widoczny(el)) continue;
     const box = el.closest(PUD); if (!box) continue;
     const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(), b = box.getBoundingClientRect();
-    // w pionie zakres tekstu to metryka czcionki (~1,25 em), nie wysokość linii — przy line-height 1 wystaje o ~1 px
-    // ponad pudełko, choć litery są w środku; zawinięcie do drugiej linii wystaje o całą linię, więc łapiemy je dalej
+    // w pionie zakres tekstu to metryka czcionki (~1,25 em), nie wysokość linii — przy line-height 1 wystaje o ~1 px ponad pudełko,
+    // choć litery są w środku; zawinięcie do drugiej linii wystaje o całą linię, więc łapiemy je dalej
     const tv = 0.25 * parseFloat(getComputedStyle(el).fontSize);
     if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - tv || r.bottom > b.bottom + tv) out.poza.push(`„${n.textContent.trim()}” poza ${nazwa(box)} (${Math.round(r.left - b.left)}/${Math.round(b.right - r.right)}/${Math.round(r.top - b.top)}/${Math.round(b.bottom - r.bottom)})`);
   }
   return out;
-};
-const GEOM = () => {
-  const q = (s) => document.querySelector(s), f = q('.sp-c-rys'); if (!f) return null;
-  const F = f.getBoundingClientRect(), sr = (r) => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, r });
-  const pkt = [...f.querySelectorAll('.sp-c-pkt > i')].map((e) => sr(e.getBoundingClientRect())), lit = [...f.querySelectorAll('.sp-c-lit')].map((e) => sr(e.getBoundingClientRect()));
-  const sio = f.querySelector('.sp-s-siodlo'), Sd = sio ? sio.getBoundingClientRect() : null;
-  const minOdl = (a) => { let m = Infinity; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) m = Math.min(m, Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y)); return Math.round(m); };
-  const wPolu = (a) => a.every((x) => x.r.left >= F.left - 1 && x.r.right <= F.right + 1 && x.r.top >= F.top - 1 && x.r.bottom <= F.bottom + 1);
-  const naSiodle = Sd ? lit.filter((x) => x.r.left < Sd.right && x.r.right > Sd.left && x.r.top < Sd.bottom && x.r.bottom > Sd.top).length : 0;
-  const B = q('.sp-c-bok').getBoundingClientRect(), svg = f.querySelector('svg').getBoundingClientRect();
-  return { pkt: pkt.length, lit: lit.length, minPkt: minOdl(pkt), minLit: minOdl(lit), pktWPolu: wPolu(pkt), litWPolu: wPolu(lit), naSiodle,
-    obok: B.left >= F.right - 1 && Math.abs(B.top - F.top) < 2, pod: B.top >= F.bottom - 1,
-    szer: (() => { const f = q('#tp-sprzet-form'), cs = getComputedStyle(f); return f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); })(),   // szerokość, którą widzi @container
-    svgPelny: Math.abs(svg.width - F.width) < 1.5 && Math.abs(svg.height - F.height) < 1.5 };
 };
 const sprawdzUklad = (u, opis) => {
   T(!u.brak, `${opis}: brak treści zakładki`);
@@ -80,182 +69,244 @@ const sprawdzUklad = (u, opis) => {
   T(!u.uciete.length, `${opis}: ucięty tekst: ${u.uciete.slice(0, 3).join('; ')}`);
   T(!u.poza.length, `${opis}: tekst poza pudełkiem: ${u.poza.slice(0, 3).join('; ')}`);
 };
-const sprawdzGeom = (g, opis, tryb, ileKropek) => {
-  if (tryb === 'czesci') {
-    T(g.pkt === ileKropek && g.lit === 0, `${opis}: kropek ${g.pkt} zamiast ${ileKropek} (liter ${g.lit})`);
-    T(g.pktWPolu && g.minPkt >= 22, `${opis}: kropki w polu rysunku i nie na sobie (najmniejszy odstęp ${g.minPkt} px)`);
-  } else {
-    T(g.lit === 5 && g.pkt === 0, `${opis}: liter ${g.lit} zamiast 5 (kropek ${g.pkt})`);
-    T(g.litWPolu && g.minLit >= 26, `${opis}: litery w polu rysunku i nie na sobie (najmniejszy odstęp ${g.minLit} px)`);
-    T(g.naSiodle === 0, `${opis}: litera na siodle (${g.naSiodle})`);
-  }
-  T(g.svgPelny, `${opis}: rysunek nie wypełnia pola (kropki liczone w % pola rozjadą się)`);
-  T(g.szer >= 600 ? g.obok : g.pod, `${opis}: panel ${g.szer >= 600 ? 'obok rysunku' : 'pod rysunkiem'} przy ${Math.round(g.szer)} px treści`);
-};
+const KARTA_W_TORZE = () => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna').getBoundingClientRect(); return a.width > 0 && a.left >= t.left - 1 && a.right <= t.right + 1; };
 
 const URZ_ALL = [['iPad 1180 (kursor)', { viewport: { width: 1180, height: 820 } }], ['iPad 1180 (dotyk)', { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } }],
   ['iPhone 15 Pro', devices['iPhone 15 Pro']], ['iPhone SE', devices['iPhone SE']]];
-const URZ = process.env.JEDNO ? URZ_ALL.slice(0, 1) : process.env.URZ ? URZ_ALL.filter(([n]) => n.includes(process.env.URZ)) : URZ_ALL;   // URZ=SE — tylko pasujące urządzenia
-const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);                                                                  // SZER=320-400 — wycinek przeglądu
+const URZ = process.env.JEDNO ? URZ_ALL.slice(0, 1) : process.env.URZ ? URZ_ALL.filter(([n]) => n.includes(process.env.URZ)) : URZ_ALL;
+const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
 
 (async () => { const b = await chromium.launch();
   if (!process.env.TYLKO_MIARA) for (const [nazwa, cfg] of URZ) { const przed = zle, mysz = !cfg.hasTouch;
     const c = await b.newContext({ ...cfg, locale: 'pl-PL' }); const p = await c.newPage(); const bl = [];
     p.on('pageerror', (e) => bl.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') bl.push(m.text()); });
     await p.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0));
-    const klik = (s) => (mysz ? p.click(s) : p.tap(s));
+    const klik = (s, o) => (mysz ? p.click(s, o) : p.tap(s, o));
     const ev = (f, a) => p.evaluate(f, a);
     const otworz = async () => { await klik('.tp-bok-ja'); await p.waitForTimeout(250); await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450); };
+    const zak = () => ev(() => ({ sel: [...document.querySelectorAll('.sp-zak [role=tab]')].filter((x) => x.getAttribute('aria-selected') === 'true').map((x) => x.dataset.zak).join(','),
+      panel: (document.querySelector('.sp-tresc') || {}).dataset ? document.querySelector('.sp-tresc').dataset.zakladka : null, fokus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.zak || null : null }));
+    const toast = () => ev(() => { const t = document.querySelector('.sp-toast'); return t.hidden ? null : t.querySelector('span').textContent; });
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready); await otworz();
 
-    // ── rama widoku i przełącznik ──
-    const rama = await ev(() => { const q = (x) => document.querySelector(x);
+    // ── rama widoku i zakładki ──
+    const rama = await ev(() => { const q = (x) => document.querySelector(x), t = [...document.querySelectorAll('.sp-zak [role=tab]')];
       return { widok: q('#tp-profil').dataset.widokOkna, tytul: q('#tp-tyt-widoku').textContent, zapiszOff: q('[type=submit]').disabled, form: q('[type=submit]').getAttribute('form'),
-        radia: [...document.querySelectorAll('.sp-wersje [role=radio]')].map((x) => x.dataset.wersja + ':' + x.getAttribute('aria-checked')).join(','), tresc: q('.sp-tresc').dataset.wersja }; });
+        lista: q('.sp-zak').getAttribute('role'), zak: t.map((x) => `${x.querySelector('.sp-zak-l').textContent}:${x.querySelector('.sp-zak-n').textContent}:${x.getAttribute('aria-selected')}:${x.getAttribute('aria-keyshortcuts')}:${x.tabIndex}`).join(','),
+        panel: q('.sp-tresc').getAttribute('role') + ':' + q('.sp-tresc').getAttribute('aria-labelledby') }; });
     T(rama.widok === 'sprzet' && rama.tytul === 'Sprzęt' && rama.zapiszOff && rama.form === 'tp-sprzet-form', `${nazwa}: widok „Sprzęt”, „Zapisz” wyłączone (${JSON.stringify(rama)})`);
-    T(rama.radia === 'garaz:true,serwis:false,schemat:false' && rama.tresc === 'garaz', `${nazwa}: na start wersja A (${rama.radia})`);
+    T(rama.lista === 'tablist' && rama.zak === 'A:Garaż:true:A:0,B:Części:false:B:-1,C:Wyposażenie:false:C:-1' && rama.panel === 'tabpanel:sp-zak-garaz', `${nazwa}: zakładki A Garaż · B Części · C Wyposażenie, na start A (${rama.zak}; ${rama.panel})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A`);
 
     // ── A · Garaż ──
-    const stanA = () => ev(() => ({ aktywna: [...document.querySelectorAll('.sp-a-karta')].findIndex((k) => k.classList.contains('aktywna')),
-      kropki: [...document.querySelectorAll('.sp-a-kropki button')].map((x) => x.getAttribute('aria-current')).join(','),
-      tytul: document.querySelector('.sp-h-rower').textContent,
-      czesci: [...document.querySelectorAll('.sp-tresc > .sp-lista')[0].querySelectorAll('.sp-wiersz')].map((w) => w.querySelector('b').textContent + ' ' + w.querySelector('.sp-wiersz-w').textContent),
-      stany: [...document.querySelectorAll('.sp-a-stan')].map((x) => x.textContent),
+    const stanA = () => ev(() => ({ karty: [...document.querySelectorAll('.sp-a-karta')].map((k) => (k.dataset.nowy !== undefined ? '+' : k.dataset.rower) + (k.classList.contains('aktywna') ? '*' : '')).join(','),
+      kropki: [...document.querySelectorAll('.sp-a-kropki button')].map((x) => (x.classList.contains('plus') ? '+' : 'o') + (x.getAttribute('aria-current') === 'true' ? '*' : '')).join(','),
+      kropkiWid: (() => { const k = document.querySelector('.sp-a-kropki'); return k.getClientRects().length > 0 && getComputedStyle(k).display !== 'none'; })(),
+      stany: [...document.querySelectorAll('.sp-a-stan')].map((x) => x.textContent).join('|'),
+      usun: (() => { const u = document.querySelector('.sp-a-usun'); return getComputedStyle(u).visibility === 'visible' && u.getClientRects().length > 0; })(),
       strzalka: (() => { const e = document.querySelector('.sp-a-strz.prawo'); return e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; })(),
-      widoczna: (() => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna').getBoundingClientRect(); return a.left >= t.left - 1 && a.right <= t.right + 1; })() }));
-    const czesciA = (r) => rowerPoz(r).map((x) => `${x.o.nazwa} ${x.o.proc}`);
+      prawoOff: document.querySelector('.sp-a-strz.prawo').disabled,
+      widoczna: (() => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna'); if (!a) return false; const r = a.getBoundingClientRect(); return r.left >= t.left - 1 && r.right <= t.right + 1; })(),
+      pytanie: document.getElementById('tp-pyt-rower').open }));
     let a = await stanA();
-    T(a.aktywna === 0 && a.kropki === 'true,false' && a.tytul === SUP.nazwa && a.widoczna, `${nazwa}: A — pierwszy rower aktywny i cały widoczny (${JSON.stringify(a)})`);
-    T(JSON.stringify(a.czesci) === JSON.stringify(czesciA(SUP)), `${nazwa}: A — części roweru 1: ${a.czesci} zamiast ${czesciA(SUP)}`);
-    T(a.stany.join('|') === D.rowery.map(stanRoweru).join('|'), `${nazwa}: A — stan na kartach ${a.stany} zamiast ${D.rowery.map(stanRoweru)}`);
+    T(a.karty === 'superior*,trek,+' && a.kropki === 'o*,o,+' && a.kropkiWid && a.widoczna && a.usun, `${nazwa}: A — dwa rowery + okienko „Dodaj rower”, pierwszy aktywny i cały widoczny, „Usuń rower” widoczny (${JSON.stringify(a)})`);
+    T(a.stany === D.rowery.map(stanRoweru).join('|'), `${nazwa}: A — stan na kartach ${a.stany} zamiast ${D.rowery.map(stanRoweru).join('|')}`);
     T(a.strzalka === mysz, `${nazwa}: A — strzałki ${mysz ? 'widoczne przy kursorze' : 'schowane na dotyku'} (${a.strzalka})`);
-    const wyp = await ev(() => [...document.querySelectorAll('.sp-tresc > .sp-lista')[1].querySelectorAll('.sp-wiersz')].map((w) => w.querySelector('b').textContent + ' ' + (w.querySelector('.sp-wiersz-w') ? w.querySelector('.sp-wiersz-w').textContent : '—')));
-    const wypOcz = D.urzadzenia.map((u) => `${u.nazwa} ${u.czesci.length ? ocz(u.czesci[0], u).proc : '—'}`);
-    T(JSON.stringify(wyp) === JSON.stringify(wypOcz), `${nazwa}: A — wyposażenie ${wyp} zamiast ${wypOcz}`);
+    T(await ev(() => !/Garmin|Pas tętna|Bateria|Historia/i.test(document.querySelector('#tp-sprzet-form').textContent)), `${nazwa}: A — ani śladu licznika, pasa, baterii i historii`);
     // nagrywanie wyboru w każdej klatce: w czasie płynnego dojazdu toru wybór nie może wrócić na chwilę do roweru 1
-    await ev(() => { window.__akt = []; const f = () => { window.__akt.push([...document.querySelectorAll('.sp-a-karta')].findIndex((k) => k.classList.contains('aktywna')) + ':' + document.querySelector('.sp-h-rower').textContent.slice(0, 4)); if (window.__akt.length < 70) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await ev(() => { window.__akt = []; const f = () => { window.__akt.push([...document.querySelectorAll('.sp-a-karta')].findIndex((k) => k.classList.contains('aktywna'))); if (window.__akt.length < 70) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     await klik(mysz ? '.sp-a-strz.prawo' : '.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(1300);
     a = await stanA();
-    T(a.aktywna === 1 && a.kropki === 'false,true' && a.tytul === TRK.nazwa && a.widoczna && JSON.stringify(a.czesci) === JSON.stringify(czesciA(TRK)), `${nazwa}: A — ${mysz ? 'strzałka' : 'kropka'} przechodzi na rower 2 (${JSON.stringify(a)})`);
-    const akt = await ev(() => window.__akt), pierwszy1 = akt.findIndex((x) => x.startsWith('1:'));
-    const nawrot = pierwszy1 >= 0 && akt.slice(pierwszy1).some((x) => !x.startsWith('1:'));
-    const przesuw = await ev(() => document.querySelector('.sp-a-tor').scrollLeft);
-    T(pierwszy1 >= 0 && !nawrot && przesuw > 50, `${nazwa}: A — w czasie dojazdu toru wybór nie wraca do roweru 1 (${[...new Set(akt)].join(' → ')}; klatek ${akt.length}, tor ${Math.round(przesuw)} px)`);
+    T(a.karty === 'superior,trek*,+' && a.kropki === 'o,o*,+' && a.widoczna && a.usun, `${nazwa}: A — ${mysz ? 'strzałka' : 'kropka'} przechodzi na rower 2 (${JSON.stringify(a)})`);
+    const akt = await ev(() => window.__akt), pierwszy1 = akt.indexOf(1);
+    T(pierwszy1 >= 0 && !akt.slice(pierwszy1).some((x) => x !== 1), `${nazwa}: A — w czasie dojazdu toru wybór nie wraca do roweru 1 (${[...new Set(akt)].join(' → ')})`);
+    await klik(mysz ? '.sp-a-strz.prawo' : '.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(1300);
+    a = await stanA();
+    const kursorDodaj = await ev(() => getComputedStyle(document.querySelector('.sp-a-dodaj')).cursor);
+    T(a.karty === 'superior,trek,+*' && a.kropki === 'o,o,+*' && a.widoczna && !a.usun && a.prawoOff, `${nazwa}: A — okienko „Dodaj rower” na środku, „Usuń rower” schowany, dalej się nie da (${JSON.stringify(a)})`);
+    T(kursorDodaj === 'not-allowed' && await ev(() => document.querySelector('.sp-a-dodaj').getAttribute('aria-disabled') === 'true'), `${nazwa}: A — „Dodaj rower” nieczynne: aria-disabled i kursor „niedostępne” (${kursorDodaj})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / A okienko „Dodaj rower”`);
+    await klik('.sp-a-nowy .sp-a-dodaj', { force: true });   // aria-disabled — Playwright sam by nie kliknął await p.waitForTimeout(300); a = await stanA();
+    T(a.karty === 'superior,trek,+*' && !a.pytanie, `${nazwa}: A — dotknięcie nieczynnego okienka nic nie robi (${a.karty})`);
     await ev(() => { document.querySelector('.sp-a-tor').scrollLeft = 0; }); await p.waitForTimeout(400);
     a = await stanA();
-    T(a.aktywna === 0 && a.tytul === SUP.nazwa, `${nazwa}: A — przewinięcie toru (palcem) wraca na rower 1 (${a.aktywna}, ${a.tytul})`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / A po przewinięciu`);
-    // rozwijanie: jeden otwarty naraz, drugi klik zwija
-    const rozw = () => ev(() => [...document.querySelectorAll('.sp-tresc .sp-wiersz[aria-expanded]')].map((w) => w.getAttribute('aria-expanded') === 'true' ? (w.parentNode.querySelector('.sp-wiecej-w').getBoundingClientRect().height > 20 ? 'O' : 'o?') : '-').join(''));
-    await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await p.waitForTimeout(450);
-    T((await rozw()).startsWith('O-----'), `${nazwa}: A — wiersz rozwija się (${await rozw()})`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / A rozwinięty wiersz`);
-    await klik('.sp-tresc .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(450);
-    T((await rozw()).startsWith('-O----'), `${nazwa}: A — drugi wiersz zwija pierwszy (${await rozw()})`);
-    await klik('.sp-tresc .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(450);
-    T(!(await rozw()).includes('O'), `${nazwa}: A — ponowne dotknięcie zwija (${await rozw()})`);
-    // „Wymieniono” i „Cofnij”
-    await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await p.waitForTimeout(450);
-    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await p.waitForTimeout(250);
-    const procW = (id) => ev((id) => { const w = document.querySelector(`.sp-tresc .sp-wiersz[data-cz="${id}"]`); return w ? w.querySelector('.sp-wiersz-w').textContent : null; }, id);
-    const toast = () => ev(() => { const t = document.querySelector('.sp-toast'); return t.hidden ? null : t.querySelector('span').textContent; });
-    T((await procW('s-lan')) === '0%' && (await toast()) === `Nowy łańcuch · ${SUP.nazwa}` && await ev(() => document.querySelector('[type=submit]').disabled), `${nazwa}: A — „Wymieniono” zeruje część i pokazuje pasek Cofnij (${await procW('s-lan')}, ${await toast()})`);
-    T(await ev(() => document.querySelector('.sp-tresc .sp-wiersz[data-cz="s-lan"]').getAttribute('aria-expanded') === 'true'), `${nazwa}: A — wiersz zostaje rozwinięty po akcji`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / A z paskiem Cofnij`);
-    await klik('.sp-toast button'); await p.waitForTimeout(250);
-    T((await procW('s-lan')) === ocz(SUP.czesci[0], SUP).proc && (await toast()) === null, `${nazwa}: A — „Cofnij” przywraca (${await procW('s-lan')})`);
+    T(a.karty === 'superior*,trek,+' && a.usun, `${nazwa}: A — przewinięcie toru (palcem) wraca na rower 1 (${a.karty})`);
 
-    // ── B · Serwis ──
-    await klik('.sp-wersje [data-wersja="serwis"]'); await p.waitForTimeout(400);
-    T(await ev(() => document.querySelector('.sp-tresc').dataset.wersja === 'serwis' && localStorage.getItem('k2.sprzet.wersja') === 'serwis'), `${nazwa}: przełącznik — B wybrana i zapamiętana`);
-    const stanB = () => ev(() => ({ ile: [...document.querySelectorAll('.sp-b-stan > div')].map((d) => d.dataset.stan + ':' + d.querySelector('dd').textContent + (d.classList.contains('zero') ? '0' : '')).join(','),
-      karty: [...document.querySelectorAll('.sp-b-karta')].map((k) => k.querySelector('.sp-b-karta-t > b').textContent + ' ' + k.querySelector('.sp-b-pier b').textContent + ' ' + k.dataset.stan),
-      grupy: [...document.querySelectorAll('.sp-b-grupa')].map((g) => g.querySelector('header b').textContent + ': ' + [...g.querySelectorAll('.sp-wiersz')].map((w) => w.querySelector('b').textContent + ' ' + w.querySelector('.sp-wiersz-w').textContent).join(', ')),
-      hist: [...document.querySelectorAll('.sp-b-hist li')].map((l) => (l.classList.contains('nowe') ? '*' : '') + l.querySelector('b').textContent) }));
-    const okGrupy = (lista) => [...D.rowery, ...D.urzadzenia].map((w) => { const z = lista.filter((x) => x.wl === w && x.o.stan === 'ok').sort((x, y) => y.o.p - x.o.p); return z.length ? `${w.nazwa}: ${z.map((x) => `${x.o.nazwa} ${x.o.proc}`).join(', ')}` : null; }).filter(Boolean);
-    let bs = await stanB();
-    T(bs.ile === `wymien:${ILE.wymien},wkrotce:${ILE.wkrotce},ok:${ILE.ok}`, `${nazwa}: B — liczniki ${bs.ile} zamiast ${ILE.wymien}/${ILE.wkrotce}/${ILE.ok}`);
-    T(JSON.stringify(bs.karty) === JSON.stringify(PILNE.map((x) => `${x.o.nazwa} ${x.o.proc} ${x.o.stan}`)), `${nazwa}: B — karty „wymaga uwagi” ${bs.karty}`);
-    T(JSON.stringify(bs.grupy) === JSON.stringify(okGrupy(POZ)), `${nazwa}: B — grupy „w porządku”: ${bs.grupy.join(' | ')}`);
-    T(bs.hist.length === D.historia.length && bs.hist[0] === D.historia[0].tekst, `${nazwa}: B — historia (${bs.hist.length})`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / B`);
-    await klik('.sp-b-karta [data-akcja="wymien"]'); await p.waitForTimeout(300);
-    bs = await stanB();
-    const pierwsza = PILNE[0], poWym = { ...ILE }; poWym[pierwsza.o.stan]--; poWym.ok++;
-    T(bs.ile === `wymien:${poWym.wymien}${poWym.wymien ? '' : '0'},wkrotce:${poWym.wkrotce}${poWym.wkrotce ? '' : '0'},ok:${poWym.ok}`, `${nazwa}: B — liczniki po wymianie ${bs.ile} (zero wyszarzone)`);
-    T(bs.karty.length === PILNE.length - 1 && bs.hist[0] === '*' + S.CZESCI[pierwsza.c.typ].zdarzenie && bs.hist.length === D.historia.length + 1, `${nazwa}: B — karta znika, w historii nowe zdarzenie (${bs.hist[0]})`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / B po wymianie`);
-    // ta sama kopia robocza w A
-    await klik('.sp-wersje [data-wersja="garaz"]'); await p.waitForTimeout(400);
-    const wypPo = await ev((n) => { const w = [...document.querySelectorAll('.sp-tresc > .sp-lista')[1].querySelectorAll('.sp-wiersz')].find((x) => x.querySelector('b').textContent === n); return w && w.querySelector('.sp-wiersz-w').textContent; }, pierwsza.wl.nazwa);
-    T(wypPo === '0%', `${nazwa}: wymiana z B widoczna w A (${pierwsza.wl.nazwa}: ${wypPo})`);
-    await klik('.sp-wersje [data-wersja="serwis"]'); await p.waitForTimeout(400);
-    await klik('.sp-toast button'); await p.waitForTimeout(300);
-    bs = await stanB();
-    T(bs.ile === `wymien:${ILE.wymien},wkrotce:${ILE.wkrotce},ok:${ILE.ok}` && bs.hist.length === D.historia.length, `${nazwa}: B — „Cofnij” przywraca liczniki i historię (${bs.ile}, ${bs.hist.length})`);
-    await klik('.sp-b-grupa .sp-wiersz'); await p.waitForTimeout(450);
-    T(await ev(() => { const w = document.querySelector('.sp-b-grupa .sp-wiersz'); return w.getAttribute('aria-expanded') === 'true' && w.parentNode.querySelector('.sp-wiecej-w').getBoundingClientRect().height > 20; }), `${nazwa}: B — wiersz rozwija szczegóły`);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / B rozwinięty wiersz`);
-
-    // ── C · Schemat ──
-    await klik('.sp-wersje [data-wersja="schemat"]'); await p.waitForTimeout(450);
-    const stanC = () => ev(() => ({ tab: [...document.querySelectorAll('.sp-c-zak [role=tab]')].map((x) => x.getAttribute('aria-selected')).join(','),
-      tryb: document.querySelector('.sp-c-tryb [aria-checked="true"]').dataset.tryb,
-      pkt: [...document.querySelectorAll('.sp-c-pkt')].map((x) => x.dataset.cz + ':' + x.dataset.stan + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(','),
-      detal: (document.querySelector('.sp-c-detal:not([hidden]) .sp-c-detal-t b') || {}).textContent || null,
-      wiersz: [...document.querySelectorAll('.sp-c-lista:not([hidden]) .sp-c-wiersz[aria-pressed="true"]')].map((x) => x.dataset.cz || x.dataset.wym).join(','),
-      ust: [...document.querySelectorAll('.sp-c-ust:not([hidden]) .sp-c-wiersz')].map((x) => x.querySelector('.sp-c-wiersz-n').textContent + ' ' + x.querySelector('b').textContent),
-      wymiar: document.querySelector('.sp-c-rys').dataset.wymiar || null,
-      pasekPod: (() => { const s = document.querySelector('.sp-c-zak [aria-selected="true"] span').getBoundingClientRect(), z = document.querySelector('.sp-c-zak .tp-podzakladki-pasek').getBoundingClientRect(); return z.right >= s.right - 1 && z.left <= s.left + 1 && z.width < s.width + 40; })() }));
-    const pktOcz = (lista, wyb) => lista.map((x) => `${x.c.id}:${x.o.stan}${x.c.id === wyb ? '*' : ''}`).join(',');
-    let cs = await stanC();
-    const wyb1 = najZuzyta(rowerPoz(SUP));
-    T(cs.tab === 'true,false' && cs.tryb === 'czesci' && cs.pkt === pktOcz(rowerPoz(SUP), wyb1.c.id) && cs.detal === wyb1.o.nazwa && cs.wiersz === wyb1.c.id && cs.pasekPod,
-      `${nazwa}: C — rower 1, kropki ze stanem, wybrana najbardziej zużyta (${JSON.stringify(cs)})`);
-    sprawdzGeom(await ev(GEOM), `${nazwa} / C części`, 'czesci', SUP.czesci.length);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / C części`);
-    await klik('.sp-c-pkt[data-cz="s-lan"]'); await p.waitForTimeout(250); cs = await stanC();
-    T(cs.pkt.includes('s-lan:ok*') && (cs.pkt.match(/\*/g) || []).length === 1 && cs.detal === 'Łańcuch' && cs.wiersz === 's-lan', `${nazwa}: C — kropka wybiera część (${cs.detal}, ${cs.wiersz})`);
-    await klik('.sp-c-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(250); cs = await stanC();
-    T(cs.pkt.includes('s-kas:ok*') && cs.detal === 'Kaseta' && cs.wiersz === 's-kas', `${nazwa}: C — wiersz wybiera kropkę (${cs.detal})`);
-    await klik('.sp-c-tryb [data-tryb="ustawienie"]'); await p.waitForTimeout(300); cs = await stanC();
-    const ustOcz = (r) => S.USTAWIENIE.map((u) => `${u.nazwa} ${mm(r.ustawienie[u.k])} mm`);
-    T(cs.tryb === 'ustawienie' && cs.detal === null && cs.pkt === '' && JSON.stringify(cs.ust) === JSON.stringify(ustOcz(SUP)), `${nazwa}: C — tryb Ustawienie, liczby z danych (${cs.ust.join('; ')})`);
-    sprawdzGeom(await ev(GEOM), `${nazwa} / C ustawienie`, 'ustawienie');
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / C ustawienie`);
-    await klik('.sp-c-lit[data-wym="cofniecie"]'); await p.waitForTimeout(150); cs = await stanC();
-    T(cs.wymiar === 'cofniecie' && cs.wiersz === 'cofniecie', `${nazwa}: C — litera B przypina wymiar (${cs.wymiar}, ${cs.wiersz})`);
+    // ── przewijanie okna nad kartami: kółko / gładzik w pionie ma przesuwać okno, w bok — tor (błąd z 5.12.2026) ──
+    const css = await ev(() => { const s = getComputedStyle(document.querySelector('.sp-a-tor')); return `${s.overflowY}/${s.overscrollBehaviorX}`; });
+    T(css === 'hidden/auto', `${nazwa}: tor przewijany tylko w bok — overflow-y hidden, bez overscroll-behavior-x (${css})`);
     if (mysz) {
-      await p.hover('.sp-c-ust [data-wym="roznica"]'); await p.waitForTimeout(120); cs = await stanC();
-      T(cs.wymiar === 'roznica' && cs.wiersz === 'cofniecie', `${nazwa}: C — kursor podgląda D, przypięte zostaje B (${cs.wymiar}, ${cs.wiersz})`);
-      await p.mouse.move(2, 2); await p.waitForTimeout(120); cs = await stanC();
-      T(cs.wymiar === 'cofniecie', `${nazwa}: C — po zjechaniu wraca przypięty wymiar (${cs.wymiar})`);
+      await p.setViewportSize({ width: 1180, height: 640 }); await p.waitForTimeout(250);   // okno niższe — jest co przewijać
+      const przygotuj = () => ev(() => { const o = document.querySelector('.tp-okno-tresc'); o.scrollTop = 0; window.__wh = []; if (!window.__whOk) { window.__whOk = 1; window.addEventListener('wheel', (e) => window.__wh.push(e.defaultPrevented), { passive: true }); } return o.scrollHeight - o.clientHeight; });
+      const zapas = await przygotuj();
+      T(zapas > 60, `${nazwa}: okno ma co przewijać (${zapas} px)`);
+      const k = await ev(() => { const r = document.querySelector('.sp-a-karta.aktywna .sp-a-rys').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await p.mouse.move(k[0], k[1]); await p.mouse.wheel(0, 150); await p.waitForTimeout(350);
+      let w = await ev(() => ({ top: document.querySelector('.tp-okno-tresc').scrollTop, lewo: document.querySelector('.sp-a-tor').scrollLeft, wh: window.__wh.join(',') }));
+      T(w.top >= Math.min(140, zapas - 2) && w.lewo === 0 && w.wh === 'true', `${nazwa}: kółko w dół nad kartą przewija OKNO, nie tor (okno ${w.top} px, tor ${w.lewo} px, przejęte: ${w.wh})`);
+      await p.waitForTimeout(300); await ev(() => { window.__wh = []; });
+      await p.mouse.wheel(0, -400); await p.waitForTimeout(350);
+      w = await ev(() => ({ top: document.querySelector('.tp-okno-tresc').scrollTop, wh: window.__wh.join(',') }));
+      T(w.top === 0 && w.wh === 'true', `${nazwa}: kółko w górę nad kartą wraca (okno ${w.top} px)`);
+      await p.waitForTimeout(300); await ev(() => { window.__wh = []; });
+      await p.mouse.wheel(600, 0); await p.waitForTimeout(900);   // mniej niż pół karty — przyciąganie (scroll-snap) wraca na miejsce
+      w = await ev(() => ({ top: document.querySelector('.tp-okno-tresc').scrollTop, lewo: document.querySelector('.sp-a-tor').scrollLeft, wh: window.__wh.join(',') }));
+      T(w.top === 0 && w.lewo > 50 && w.wh === 'false', `${nazwa}: gest w bok nad kartą przesuwa karuzelę, okno stoi (tor ${Math.round(w.lewo)} px, okno ${w.top}, przejęte: ${w.wh})`);
+      await ev(() => { document.querySelector('.sp-a-tor').scrollLeft = 0; }); await p.waitForTimeout(400);
+      await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(250);
     }
-    await klik('.sp-c-lit[data-wym="cofniecie"]'); await p.waitForTimeout(150); cs = await stanC();
-    T(cs.wymiar === null && cs.wiersz === '', `${nazwa}: C — drugie dotknięcie odpina (${cs.wymiar})`);
-    await klik('.sp-c-zak [data-i="1"]'); await p.waitForTimeout(550); cs = await stanC();   // pasek pod zakładką jedzie 0,32 s
-    T(cs.tab === 'false,true' && cs.tryb === 'ustawienie' && JSON.stringify(cs.ust) === JSON.stringify(ustOcz(TRK)) && cs.pasekPod, `${nazwa}: C — rower 2, ustawienie z jego danych (${cs.ust.join('; ')})`);
-    sprawdzGeom(await ev(GEOM), `${nazwa} / C rower 2 ustawienie`, 'ustawienie');
-    await klik('.sp-c-tryb [data-tryb="czesci"]'); await p.waitForTimeout(300); cs = await stanC();
-    const wyb2 = najZuzyta(TRK_C);
-    T(cs.pkt === pktOcz(TRK_C, wyb2.c.id) && cs.detal === wyb2.o.nazwa, `${nazwa}: C — rower 2 na trenażerze: kropki z kalibracją (${cs.pkt})`);
-    sprawdzGeom(await ev(GEOM), `${nazwa} / C rower 2 części`, 'czesci', TRK_C.length);
-    sprawdzUklad(await ev(UKLAD), `${nazwa} / C rower 2 części`);
-    await klik('.sp-c-detal [data-akcja="wymien"]'); await p.waitForTimeout(300); cs = await stanC();
-    T(cs.pkt.includes(`${wyb2.c.id}:ok*`) && (await toast()) === `${S.CZESCI[wyb2.c.typ].zdarzenie} · ${wyb2.wl.nazwa}`, `${nazwa}: C — akcja w panelu zmienia stan kropki (${cs.pkt}; ${await toast()})`);
 
-    // ── ponowne otwarcie: ta sama wersja, czysta kopia robocza; przeładowanie pamięta wersję ──
-    await klik('.tp-okno-wstecz'); await p.waitForTimeout(300);
-    T(await ev(() => document.querySelector('#tp-profil').dataset.widokOkna === 'profil'), `${nazwa}: ‹ wraca do profilu`);
-    await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450); cs = await stanC();
-    T(cs.tab === 'true,false' && cs.tryb === 'czesci' && cs.pkt === pktOcz(rowerPoz(SUP), wyb1.c.id), `${nazwa}: ponowne otwarcie — wersja C, rower 1, czysta kopia (${cs.pkt})`);
-    await p.reload(); await p.evaluate(() => document.fonts.ready); await otworz();
-    T(await ev(() => document.querySelector('.sp-tresc').dataset.wersja === 'schemat' && document.querySelector('.sp-wersje [aria-checked="true"]').dataset.wersja === 'schemat'), `${nazwa}: po przeładowaniu dalej wersja C`);
-    if (mysz) {   // klawiatura: ← → w przełączniku wersji
-      await p.focus('.sp-wersje [aria-checked="true"]'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
-      T(await ev(() => document.querySelector('.sp-tresc').dataset.wersja === 'garaz' && document.activeElement.dataset.wersja === 'garaz'), `${nazwa}: → w przełączniku przechodzi z C na A`);
+    // ── „Usuń rower”: pytanie; Nie, Esc i tło niczego nie usuwają; Tak usuwa, „Cofnij” przywraca ──
+    const pyt = () => ev(() => { const d = document.getElementById('tp-pyt-rower'); return { open: d.open, t: d.querySelector('h3').textContent, co: d.querySelector('.tp-pyt-co').textContent }; });
+    const ileRowerow = () => ev(() => document.querySelectorAll('.sp-a-karta[data-rower]').length);
+    await klik('.sp-a-usun'); await p.waitForTimeout(300);
+    let q = await pyt();
+    T(q.open && q.t === 'Usunąć rower?' && q.co === SUP.nazwa, `${nazwa}: „Usuń rower” pyta: ${q.t} / ${q.co}`);
+    await p.keyboard.press('b'); await p.waitForTimeout(200);
+    T((await zak()).sel === 'garaz' && (await pyt()).open, `${nazwa}: litera B przy otwartym pytaniu nie przełącza zakładki`);
+    await klik('#tp-pyt-rower [data-odp="nie"]'); await p.waitForTimeout(300);
+    T(!(await pyt()).open && (await ileRowerow()) === 2 && (!mysz || await ev(() => document.activeElement.classList.contains('sp-a-usun'))), `${nazwa}: „Nie” zamyka i niczego nie usuwa (rowerów ${await ileRowerow()})`);
+    await klik('.sp-a-usun'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    T(!(await pyt()).open && (await ileRowerow()) === 2 && await ev(() => document.getElementById('tp-profil').open && document.getElementById('tp-profil').dataset.widokOkna === 'sprzet'), `${nazwa}: Esc zamyka samo pytanie, nic nie znika`);
+    await klik('.sp-a-usun'); await p.waitForTimeout(300); await p.mouse.click(4, 4); await p.waitForTimeout(300);
+    T(!(await pyt()).open && (await ileRowerow()) === 2, `${nazwa}: dotknięcie obok pytania = Nie`);
+    await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
+    a = await stanA();
+    T(a.karty === 'trek*,+' && a.kropki === 'o*,+' && a.usun && (await toast()) === `Usunięto rower · ${SUP.nazwa}`, `${nazwa}: „Tak, usuń” — zostaje drugi rower, pasek „Cofnij” (${a.karty}; ${await toast()})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / A po usunięciu`);
+    await klik('.sp-toast button'); await p.waitForTimeout(350); a = await stanA();
+    T(a.karty === 'superior*,trek,+' && (await toast()) === null, `${nazwa}: „Cofnij” przywraca rower na jego miejsce (${a.karty})`);
+    // usunięty rower znika też z Części; „Cofnij” z Części przywraca go tam
+    await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(300);
+    await klik('[data-zak="czesci"]'); await p.waitForTimeout(350);
+    T(await ev(() => [...document.querySelectorAll('.sp-rowery [role=tab]')].map((x) => x.textContent).join('|')) === TRK.nazwa, `${nazwa}: usunięty rower znika z Części`);
+    await klik('.sp-toast button'); await p.waitForTimeout(350);
+    T(await ev(() => [...document.querySelectorAll('.sp-rowery [role=tab]')].map((x) => x.textContent + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|')) === `${SUP.nazwa}*|${TRK.nazwa}`, `${nazwa}: „Cofnij” w Częściach przywraca rower i jego zakładkę`);
+    // oba rowery usunięte: samo okienko „Dodaj rower”, bez kropek i bez „Usuń”; Części puste, Wyposażenie bez zmian
+    await klik('[data-zak="garaz"]'); await p.waitForTimeout(350);
+    for (let i = 0; i < 2; i++) { await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350); }
+    a = await stanA();
+    T(a.karty === '+*' && !a.kropkiWid && !a.usun, `${nazwa}: bez rowerów — samo okienko „Dodaj rower”, bez kropek i „Usuń” (${JSON.stringify(a)})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / A bez rowerów`);
+    await klik('[data-zak="czesci"]'); await p.waitForTimeout(350);
+    T(await ev(() => { const x = document.querySelector('.sp-tresc .sp-pusto'); return x && x.textContent === '—Brak rowerów' && !document.querySelector('.sp-rowery'); }), `${nazwa}: Części bez rowerów — „—” i „Brak rowerów”`);
+    await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(350);
+    T(await ev(() => document.querySelectorAll('.sp-tresc .sp-wiersz').length) === 2, `${nazwa}: Wyposażenie bez zmian po usunięciu rowerów`);
+    // ponowne otwarcie: świeża kopia robocza, ta sama zakładka (C)
+    await klik('.tp-okno-wstecz'); await p.waitForTimeout(300); await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450);
+    T((await zak()).sel === 'wyposazenie' && (await zak()).panel === 'wyposazenie', `${nazwa}: ponowne otwarcie — ta sama zakładka (${(await zak()).sel})`);
+    await klik('[data-zak="garaz"]'); await p.waitForTimeout(350); a = await stanA();
+    T(a.karty === 'superior*,trek,+', `${nazwa}: ponowne otwarcie — czysta kopia, oba rowery (${a.karty})`);
+
+    // ── B · Części: rower z A, zakładki rowerów, części, rozwijanie, „Wymieniono” / „Cofnij” ──
+    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(900);
+    await klik('[data-zak="czesci"]'); await p.waitForTimeout(450);
+    const stanB = () => ev(() => ({ tab: [...document.querySelectorAll('.sp-rowery [role=tab]')].map((x) => x.querySelector('span').textContent + (x.getAttribute('aria-selected') === 'true' ? '*' : '') + (x.querySelector('.sp-kropka') ? '•' : '')).join('|'),
+      wiersze: [...document.querySelectorAll('.sp-czesci .sp-wiersz')].map((w) => `${w.querySelector('b').textContent} ${w.querySelector('.sp-wiersz-w').textContent} | ${w.querySelector('.sp-wiersz-pod span').textContent}`),
+      panel: document.querySelector('.sp-czesci').getAttribute('aria-labelledby'),
+      pasekPod: (() => { const s = document.querySelector('.sp-rowery [aria-selected="true"] span').getBoundingClientRect(), z = document.querySelector('.sp-rowery .tp-podzakladki-pasek').getBoundingClientRect(); return z.width > 10 && z.right >= s.right - 1 && z.left <= s.left + 1 && z.width < s.width + 40; })() }));
+    const tabOcz = (sel) => D.rowery.map((r, i) => r.nazwa + (i === sel ? '*' : '') + (stanRoweru(r) !== 'W porządku' ? '•' : '')).join('|');
+    let bs = await stanB();
+    T(bs.tab === tabOcz(1) && bs.panel === `sp-rower-${TRK.id}` && bs.pasekPod, `${nazwa}: B — wybrany ten sam rower co w A (${bs.tab}; ${bs.panel})`);
+    T(JSON.stringify(bs.wiersze) === JSON.stringify(czesciOcz(TRK)), `${nazwa}: B — części roweru 2: ${bs.wiersze.join('; ')} zamiast ${czesciOcz(TRK).join('; ')}`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / B rower 2`);
+    await klik('.sp-rowery [data-i="0"]'); await p.waitForTimeout(450); bs = await stanB();
+    T(bs.tab === tabOcz(0) && JSON.stringify(bs.wiersze) === JSON.stringify(czesciOcz(SUP)) && bs.pasekPod, `${nazwa}: B — zakładka roweru 1 (${bs.tab}): ${bs.wiersze.join('; ')}`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / B rower 1`);
+    const rozw = () => ev(() => [...document.querySelectorAll('.sp-czesci .sp-wiersz')].map((w) => w.getAttribute('aria-expanded') === 'true' ? (w.parentNode.querySelector('.sp-wiecej-w').getBoundingClientRect().height > 20 ? 'O' : 'o?') : '-').join(''));
+    await klik('.sp-czesci .sp-wiersz[data-cz="s-lan"]'); await p.waitForTimeout(450);
+    T((await rozw()) === 'O-----', `${nazwa}: B — wiersz rozwija się (${await rozw()})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / B rozwinięty wiersz`);
+    await klik('.sp-czesci .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(450);
+    T((await rozw()) === '-O----', `${nazwa}: B — drugi wiersz zwija pierwszy (${await rozw()})`);
+    await klik('.sp-czesci .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(450);
+    T(!(await rozw()).includes('O'), `${nazwa}: B — ponowne dotknięcie zwija (${await rozw()})`);
+    await klik('.sp-czesci .sp-wiersz[data-cz="s-lan"]'); await p.waitForTimeout(450);
+    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await p.waitForTimeout(300);
+    const procW = (id) => ev((id) => { const w = document.querySelector(`.sp-tresc .sp-wiersz[data-cz="${id}"]`); return w ? w.querySelector('.sp-wiersz-w').textContent : null; }, id);
+    T((await procW('s-lan')) === '0%' && (await toast()) === `Nowy łańcuch · ${SUP.nazwa}` && (await rozw()).startsWith('O'), `${nazwa}: B — „Wymieniono” zeruje część, wiersz zostaje rozwinięty, pasek Cofnij (${await procW('s-lan')}, ${await toast()})`);
+    if (mysz) T(await ev(() => document.activeElement.dataset.akcja === 'wymien' && document.activeElement.dataset.cz === 's-lan'), `${nazwa}: B — fokus zostaje na przycisku po przerysowaniu`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / B z paskiem Cofnij`);
+    await klik('.sp-toast button'); await p.waitForTimeout(300);
+    T((await procW('s-lan')) === ocz(SUP.czesci[0], SUP).proc && (await toast()) === null, `${nazwa}: B — „Cofnij” przywraca (${await procW('s-lan')})`);
+    if (mysz) {   // ← → w zakładkach rowerów; wybór wraca do A
+      await p.focus('.sp-rowery [aria-selected="true"]'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400); bs = await stanB();
+      T(bs.tab === tabOcz(1) && await ev(() => document.activeElement.dataset.i === '1'), `${nazwa}: B — → przechodzi na rower 2 (${bs.tab})`);
+      await klik('[data-zak="garaz"]'); await p.waitForTimeout(450); a = await stanA();
+      T(a.karty === 'superior,trek*,+' && a.widoczna && (await ev(KARTA_W_TORZE)), `${nazwa}: wybór z B widoczny w A — karta roweru 2 na środku (${a.karty})`);
+      await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(900);
+      await klik('[data-zak="czesci"]'); await p.waitForTimeout(400);
     }
+
+    // ── C · Wyposażenie ──
+    await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(450);
+    const wyp = await ev(() => [...document.querySelectorAll('.sp-tresc .sp-wiersz')].map((w) => `${w.querySelector('b').textContent} ${w.querySelector('.sp-wiersz-w').textContent} | ${w.querySelector('.sp-wiersz-pod span').textContent}`));
+    T(JSON.stringify(wyp) === JSON.stringify(wypOcz), `${nazwa}: C — ${wyp.join('; ')} zamiast ${wypOcz.join('; ')}`);
+    T(await ev(() => !/Garmin|Pas tętna|Bateria|Licznik/i.test(document.querySelector('.sp-tresc').textContent)), `${nazwa}: C — bez licznika, pasa i baterii`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / C`);
+    await klik('.sp-tresc .sp-wiersz[data-cz="z-kal"]'); await p.waitForTimeout(450);
+    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="z-kal"]'); await p.waitForTimeout(300);
+    T((await procW('z-kal')) === '0%' && (await toast()) === 'Kalibracja · Trenażer', `${nazwa}: C — „Skalibrowano” zeruje kalibrację (${await procW('z-kal')}, ${await toast()})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / C rozwinięty z paskiem Cofnij`);
+    await klik('.sp-toast button'); await p.waitForTimeout(300);
+
+    // ── nowa zakładka zaczyna od góry: okno przewinięte tylko do paska zakładek (cały widoczny — fokus niczego nie przewinie) ──
+    if (mysz) {
+      await p.setViewportSize({ width: 1180, height: 480 }); await p.waitForTimeout(250);
+      await klik('[data-zak="garaz"]'); await p.waitForTimeout(350);
+      const bt = await ev(() => { const o = document.querySelector('.tp-okno-tresc'), bar = document.querySelector('.sp-zak'); o.scrollTop = Math.round(bar.getBoundingClientRect().top - o.getBoundingClientRect().top + o.scrollTop); return o.scrollTop; });
+      await klik('[data-zak="czesci"]'); await p.waitForTimeout(350);
+      const st = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop);
+      T(bt >= 10 && st === 0, `${nazwa}: dotknięta zakładka zaczyna od góry (było ${bt} px, jest ${st} px)`);
+      await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(250);
+    }
+
+    // ── klawiatura: litery A B C, strzałki i Home/End w pasku zakładek; nowa zakładka zaczyna od góry ──
+    if (mysz) {
+      await p.setViewportSize({ width: 1180, height: 640 }); await p.waitForTimeout(250);
+      await klik('[data-zak="czesci"]'); await p.waitForTimeout(400);
+      await ev(() => { document.querySelector('.tp-okno-tresc').scrollTop = 200; }); await p.mouse.click(600, 120); await p.waitForTimeout(100);   // fokus poza paskiem
+      const st0 = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop);
+      await p.keyboard.press('c'); await p.waitForTimeout(350); let z = await zak();
+      const st1 = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop);
+      T(z.sel === 'wyposazenie' && z.panel === 'wyposazenie' && z.fokus === 'wyposazenie', `${nazwa}: litera C — Wyposażenie, fokus na zakładce (${JSON.stringify(z)})`);
+      T(st0 > 50 && st1 === 0, `${nazwa}: zakładka z litery zaczyna od góry (było ${st0} px, jest ${st1} px)`);
+      await p.keyboard.press('a'); await p.waitForTimeout(350); z = await zak();
+      T(z.sel === 'garaz' && z.panel === 'garaz', `${nazwa}: litera A — Garaż (${z.sel})`);
+      await p.keyboard.press('Shift+B'); await p.waitForTimeout(350); z = await zak();
+      T(z.sel === 'czesci' && z.panel === 'czesci', `${nazwa}: wielka litera B — Części (${z.sel})`);
+      await p.keyboard.press('Control+a'); await p.keyboard.press('x'); await p.waitForTimeout(300); z = await zak();
+      T(z.sel === 'czesci', `${nazwa}: Ctrl+A i inne litery nic nie przełączają (${z.sel})`);
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); z = await zak();
+      T(z.sel === 'wyposazenie' && z.fokus === 'wyposazenie', `${nazwa}: → w pasku zakładek (${z.sel})`);
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); z = await zak();
+      T(z.sel === 'garaz', `${nazwa}: → z ostatniej wraca na pierwszą (${z.sel})`);
+      await p.keyboard.press('End'); await p.waitForTimeout(300); z = await zak();
+      T(z.sel === 'wyposazenie', `${nazwa}: End — ostatnia (${z.sel})`);
+      await p.keyboard.press('Home'); await p.waitForTimeout(300); z = await zak();
+      T(z.sel === 'garaz' && z.fokus === 'garaz', `${nazwa}: Home — pierwsza (${z.sel})`);
+      // pole tekstowe w widoku (dziś żadnego nie ma — przyjdzie z dodawaniem roweru): litera trafia do pola, zakładka stoi
+      await ev(() => { const i = document.createElement('input'); i.id = 'sonda-pole'; document.querySelector('.sp').append(i); });
+      await p.focus('#sonda-pole'); await p.keyboard.press('c'); await p.waitForTimeout(250); z = await zak();
+      T(z.sel === 'garaz' && await ev(() => document.getElementById('sonda-pole').value === 'c'), `${nazwa}: litera C w polu tekstowym trafia do pola, zakładka stoi (${z.sel})`);
+      await ev(() => document.getElementById('sonda-pole').remove());
+      await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(250);
+      // poza widokiem „Sprzęt” litery nic nie robią: w profilu i w polu tekstowym edycji
+      await klik('.tp-okno-wstecz'); await p.waitForTimeout(300); await p.keyboard.press('b'); await p.waitForTimeout(200);
+      T(await ev(() => document.getElementById('tp-profil').dataset.widokOkna === 'profil'), `${nazwa}: litera B w widoku profilu nic nie robi`);
+      await klik('.tp-edytuj'); await p.waitForTimeout(300); await p.focus('#tp-imie'); await p.keyboard.press('End'); await p.keyboard.press('b'); await p.waitForTimeout(150);
+      T(await ev(() => /b$/.test(document.getElementById('tp-imie').value)), `${nazwa}: litera B w polu imienia trafia do pola`);
+      await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(300); await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450);
+      T((await zak()).sel === 'garaz', `${nazwa}: zakładka po powrocie bez zmian (${(await zak()).sel})`);
+    } else {
+      await p.keyboard.press('b'); await p.waitForTimeout(350);   // iPad z klawiaturą przy dotyku też ma litery
+      T((await zak()).sel === 'czesci', `${nazwa}: litera B z klawiatury przy dotyku (${(await zak()).sel})`);
+    }
+
+    // ── przeładowanie: zakładka wraca do A (pamiętana tylko do przeładowania, jak Tętno · Moc) ──
+    await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(300);
+    await p.reload(); await p.evaluate(() => document.fonts.ready); await otworz();
+    T((await zak()).sel === 'garaz' && await ev(() => localStorage.getItem('k2.sprzet.wersja') === null), `${nazwa}: po przeładowaniu znów A, stary klucz wersji sprzątnięty`);
     T(bl.length === 0, `${nazwa}: bez błędów JS (${bl.join(' | ')})`);
     console.log(`${nazwa}: ${zle === przed ? 'OK' : (zle - przed) + ' błędów'}`);
     await c.close();
@@ -265,26 +316,26 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);       
     p.on('pageerror', (e) => bl.push(String(e)));
     await p.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0));
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready);
-    const STANY = [['garaz', null], ['serwis', null], ['schemat', 'czesci'], ['schemat', 'ustawienie']];
-    for (const h of [820, 568]) for (let w = W0; w <= W1; w += 10) {
-      await p.setViewportSize({ width: w, height: h });
-      for (const [wer, tryb] of STANY) {
-        await p.evaluate(([wer, tryb]) => {
+    const STANY = [['garaz', 0], ['garaz', 2], ['czesci', null], ['czesci', 's-opT'], ['wyposazenie', 'k-wym']];
+    for (const hgt of [820, 568]) for (let w = W0; w <= W1; w += 10) {
+      await p.setViewportSize({ width: w, height: hgt });
+      for (const [zk, x] of STANY) {
+        await p.evaluate(([zk, x]) => {
           const d = document.getElementById('tp-profil');
           if (!d.open) document.querySelector('.tp-bok-ja').click();
           if (d.dataset.widokOkna !== 'sprzet') document.querySelector('[data-sekcja="sprzet"]').click();
-          document.querySelector(`.sp-wersje [data-wersja="${wer}"]`).click();
-          if (tryb) document.querySelector(`.sp-c-tryb [data-tryb="${tryb}"]`).click();
-        }, [wer, tryb]);
+          document.querySelector(`.sp-zak [data-zak="${zk}"]`).click();
+          if (zk === 'garaz') document.querySelector(`.sp-a-kropki [data-i="${x}"]`).click();
+          else if (x) { const r = document.querySelector(`.sp-wiersz[data-cz="${x}"]`); if (r.getAttribute('aria-expanded') !== 'true') r.click(); }
+        }, [zk, x]);
         await p.waitForTimeout(20);
-        const opis = `${w}×${h} ${wer}${tryb ? ' ' + tryb : ''}`;
+        const opis = `${w}×${hgt} ${zk}${x != null ? ' ' + x : ''}`;
         sprawdzUklad(await p.evaluate(UKLAD), opis);
-        if (wer === 'garaz') T(await p.evaluate(() => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna').getBoundingClientRect(); return a.left >= t.left - 1 && a.right <= t.right + 1 && a.width > 0; }), `${opis}: aktywna karta roweru nie mieści się w torze`);
-        if (tryb) sprawdzGeom(await p.evaluate(GEOM), opis, tryb, SUP.czesci.length);
+        if (zk === 'garaz') T(await p.evaluate(KARTA_W_TORZE), `${opis}: aktywna karta nie mieści się w torze`);
       }
     }
     T(bl.length === 0, `przegląd szerokości: bez błędów JS (${bl.join(' | ')})`);
-    console.log(`szerokości ${W0}–${W1} × 2 wysokości × 4 stany: ${zle === przed ? 'OK' : (zle - przed) + ' błędów'}`);
+    console.log(`szerokości ${W0}–${W1} × 2 wysokości × ${STANY.length} stanów: ${zle === przed ? 'OK' : (zle - przed) + ' błędów'}`);
     await c.close();
   }
   await b.close(); console.log(`sprzet: ${ok} OK, ${zle} źle`); process.exit(zle ? 1 : 0);

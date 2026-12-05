@@ -76,12 +76,14 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   await sprawdz('.tp-zdj-wybierz', 'okienko: Wybierz zdjęcie');
   await p.setInputFiles('.tp-zdj-plik', './dane/t-portret.jpg'); await p.waitForTimeout(400);
   await sprawdz('.tp-zdj-usun', 'Usuń profilowe');
-  // Sprzęt — trzy propozycje (5.12.2026)
+  // Sprzęt — A Garaż · B Części · C Wyposażenie (5.12.2026)
   await p.click('[data-akcja="anuluj"]'); await p.waitForTimeout(150);
   await sprawdz('[data-sekcja="sprzet"]', 'kafel „Sprzęt”');
   await p.click('[data-sekcja="sprzet"]'); await p.waitForTimeout(350);
-  await sprawdz('.sp-wersje [data-wersja="serwis"]', 'sprzęt: przełącznik wersji (niewybrana)');
+  await sprawdz('.sp-zak [data-zak="czesci"]', 'sprzęt: zakładka B (nieaktywna)'); await sprawdz('.sp-zak [data-zak="wyposazenie"]', 'sprzęt: zakładka C (nieaktywna)');
   await sprawdz('.sp-a-strz.prawo', 'sprzęt A: strzałka karuzeli'); await sprawdz('.sp-a-kropki [data-i="1"]', 'sprzęt A: kropka karuzeli');
+  await sprawdz('.sp-a-kropki [data-i="2"]', 'sprzęt A: kropka z plusem („Dodaj rower”)');
+  await sprawdz('.sp-a-usun', 'sprzęt A: Usuń rower');
   { // karta drugiego roweru wystaje zza krawędzi toru — kursor na widoczny kawałek (nad strzałką), bez przewijania toru
     const s = '.sp-a-karta:not(.aktywna)';
     const xy = await p.evaluate((s) => { document.querySelector('.tp-okno-tresc').scrollTop = 0;   // najechanie na kropkę przewinęło treść — karta była ponad widokiem
@@ -90,15 +92,22 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     const pod = await p.evaluate(([x, y, s]) => { const e = document.elementFromPoint(x, y), k = document.querySelector(s); return `pod kursorem ${e ? e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] : '—'}, w karcie: ${!!(e && k && k.contains(e))}, krycie ${k && getComputedStyle(k).opacity}`; }, [xy[0], xy[1], s]);
     T(xy[2] > 6 && w0.split('§')[0] !== w1.split('§')[0] && w1.split('§')[1] === 'pointer', `sprzęt A: karta drugiego roweru (wystaje ${Math.round(xy[2])} px): zmiana po najechaniu, kursor ${w1.split('§')[1]}; ${pod}`);
   }
-  await sprawdz('.sp-tresc .sp-wiersz[data-cz="s-kas"]', 'sprzęt A: wiersz części');
-  await p.click('.sp-tresc .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(350); await sprawdz('.sp-wiecej [data-akcja="wymien"][data-cz="s-kas"]', 'sprzęt A: Wymieniono');
-  await p.click('.sp-wersje [data-wersja="serwis"]'); await p.waitForTimeout(250);
-  await sprawdz('.sp-b-karta [data-akcja="wymien"]', 'sprzęt B: przycisk w karcie'); await sprawdz('.sp-b-grupa .sp-wiersz', 'sprzęt B: wiersz w grupie');
-  await p.click('.sp-wersje [data-wersja="schemat"]'); await p.waitForTimeout(350);
-  await sprawdz('.sp-c-zak [data-i="1"]', 'sprzęt C: zakładka roweru (nieaktywna)'); await sprawdz('.sp-c-tryb [data-tryb="ustawienie"]', 'sprzęt C: tryb Ustawienie (niewybrany)');
-  await sprawdz('.sp-c-pkt[data-cz="s-lan"]', 'sprzęt C: kropka części'); await sprawdz('.sp-c-wiersz[data-cz="s-kas"]', 'sprzęt C: wiersz części');
-  await p.click('.sp-c-tryb [data-tryb="ustawienie"]'); await p.waitForTimeout(250);
-  await sprawdz('.sp-c-lit[data-wym="siodlo"]', 'sprzęt C: litera wymiaru'); await sprawdz('.sp-c-ust [data-wym="zasieg"]', 'sprzęt C: wiersz wymiaru');
+  { // okienko „Dodaj rower” na środku: nieczynne — kursor „niedostępne”, bez udawania reakcji
+    await p.click('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(500);
+    const s = '.sp-a-nowy .sp-a-dodaj'; await p.mouse.move(2, 818); await p.waitForTimeout(60); const w0 = await wyglad(s); await p.hover(s, { force: true }); await p.waitForTimeout(220); const w1 = await wyglad(s);
+    T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `sprzęt A: nieczynne „Dodaj rower” — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`);
+    await p.click('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(500);
+  }
+  await p.click('.sp-a-usun'); await p.waitForTimeout(200);
+  await sprawdz('#tp-pyt-rower [data-odp="nie"]', 'pytanie o rower: Nie'); await sprawdz('#tp-pyt-rower [data-odp="tak"]', 'pytanie o rower: Tak, usuń');
+  await p.click('#tp-pyt-rower [data-odp="nie"]'); await p.waitForTimeout(200);
+  await p.click('.sp-zak [data-zak="czesci"]'); await p.waitForTimeout(300);
+  await sprawdz('.sp-rowery [data-i="1"]', 'sprzęt B: zakładka roweru (nieaktywna)');
+  await sprawdz('.sp-tresc .sp-wiersz[data-cz="s-kas"]', 'sprzęt B: wiersz części');
+  await p.click('.sp-tresc .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(350); await sprawdz('.sp-wiecej [data-akcja="wymien"][data-cz="s-kas"]', 'sprzęt B: Wymieniono');
+  await p.click('.sp-wiecej [data-akcja="wymien"][data-cz="s-kas"]'); await p.waitForTimeout(200); await sprawdz('.sp-toast button', 'sprzęt B: Cofnij'); await p.click('.sp-toast button');
+  await p.click('.sp-zak [data-zak="wyposazenie"]'); await p.waitForTimeout(300);
+  await sprawdz('.sp-zak [data-zak="garaz"]', 'sprzęt: zakładka A (nieaktywna)'); await sprawdz('.sp-tresc .sp-wiersz[data-cz="z-kal"]', 'sprzęt C: wiersz wyposażenia');
   await c.close();
   // 3) sam dotyk: po stuknięciu nic się nie „przykleja”
   const d = await b.newContext({ ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce' });

@@ -57,6 +57,7 @@ niż 40 znaków, zakończony kropką, z wtrąceniem „ — ” albo ze zwrotem 
 | **Zero zewnętrznych serwerów** — ikony i czcionka leżą w repo (§3) | 11.11.2026 |
 | **Pole profilu „Athlete’s profile”** (lewy dolny róg) jest kluczowe, **widoczne zawsze** i otwiera okno na pierwszym planie (§5a) | 12.11.2026 |
 | **Profesjonalnie, bez notatek** — każdy tekst jak w produkcie na skalę globalną (§1a) | 12.11.2026 |
+| **Sprzęt = propozycja A podzielona na zakładki A Garaż · B Części · C Wyposażenie**; licznik i pas tętna do przyszłej sekcji „Connectors” (§5a) | 5.12.2026 |
 
 **Wszystko inne to placeholdery.** Układ kart, treść pulpitu, wykresy, teksty, plan,
 wyzwania — Fryderyk zapowiedział, że całość „pewnie będzie wyglądała kompletnie inaczej”.
@@ -98,8 +99,8 @@ wspolne/bmi.js                  przelicznik BMI 13–99 lat: tabela WHO 2007 + p
 wspolne/talia.js                przelicznik talia/wzrost (WHtR) według NICE NG246
 wspolne/strefy-tetna.js         strefy tętna: 4 metody (% maks., Karvonen, Friel, Coggan) i strefy własne
 wspolne/strefy-mocy.js          strefy mocy: 7 poziomów Coggana z FTP, testu 20 min, rampy albo CP; strefy własne
-wspolne/sprzet.js               Sprzęt: model (rowery, urządzenia, historia), zużycie części, parametryczny rysunek roweru
-wspolne/sprzet-wersje.js        Sprzęt: trzy propozycje widoku (A Garaż, B Serwis, C Schemat) + przełącznik — §5a
+wspolne/sprzet.js               Sprzęt: model (rowery, wyposażenie), zużycie części, parametryczny rysunek roweru
+wspolne/sprzet-widok.js         Sprzęt: widok — zakładki A Garaż · B Części · C Wyposażenie — §5a
 archiwum/runda-{1,2,3}/         propozycje z rund, nietknięte (każda z własną kopią wspolne/)
 docs/burza-mozgow*.md           notatki z rund
 testy/                          sondy (Playwright) i testy kalkulatorów — testy/README.md
@@ -355,63 +356,85 @@ animacja (zasada żywego pola)”. **Zastępuje listę wierszy z 12.11** (niżej
   i staje w pozycji spoczynkowej, która jest taka sama jak początek i koniec taktu, więc nic nie przeskakuje.
   Dotyk: bez ruchu (stuknięcie i tak otwiera sekcję). `prefers-reduced-motion`: bez ruchu.
 - Klasa `tp-sekcja` zostaje na kaflach — po niej podpina się otwieranie widoku (rejestr `sekcje`, bez zmian).
-- **„Sprzęt”** — od 5.12 trzy propozycje do wyboru (podsekcja niżej); do tego dnia pusty widok.
+- **„Sprzęt”** — od 5.12 zakładki A Garaż · B Części · C Wyposażenie (podsekcja niżej); wcześniej pusty widok, potem trzy propozycje.
 - Sonda `testy/kafle.js`: 4 urządzenia (iPad kursorem i dotykiem, iPhone 15 Pro, SE) + układ co 10 px od 320
   do 1400 przy wysokości 820 i 568 = 2254 kontroli. **8 mutacji złapanych** (kafle w kolumnie, ruch urwany
   przy zjechaniu, brak ruchu po najechaniu, kafle nie do dołu okna, pusty widok Sprzęt niewidoczny, ruch na
   dotyku, mały rysunek, kafle bez odstępu). Pierwsza wersja dawała na iPhonie SE rysunek 59 px w kaflu 83 px
   — złapane miarą, kafel na ≤ 400 px ma węższy margines.
 
-### Sekcja „Sprzęt”: TRZY PROPOZYCJE do wyboru (5.12.2026) — nic z tego nie jest jeszcze decyzją
+### Sekcja „Sprzęt”: A Garaż · B Części · C Wyposażenie (5.12.2026, decyzja Fryderyka)
 
-Fryderyk: „mam pewien pomysł na zakładkę sprzęt, ale nie jestem go pewien. Zrób ty najpierw swoje wersje, 3 różne,
-od zera, starannie i estetycznie, po researchu”. Research, limity części ze źródłami i porównanie wersji:
-**`docs/sprzet-research.md`**. **Czeka na wybór Fryderyka** (jedna z trzech, mieszanka albo jego własny pomysł) —
-dopiero wtedy zapis, prawdziwe dane i sprzątanie dwóch pozostałych.
+Po trzech propozycjach Fryderyk wybrał **A „Garaż”, zmodyfikowaną**: „bierzemy wersję A, ale dzielimy na trzy zakładki…
+w B części rowerowe typu kaseta, owijka, w C wyposażenie, tj. kask czy kalibracja. Usuń Garmina i pas tętna — do tego
+będzie kiedyś zakładka Connectors w profilu”. Research i limity części: **`docs/sprzet-research.md`**. Wersje B Serwis
+i C Schemat **usunięte z kodu** (zostały w historii gita, commit `93ed66b`). Kod: `wspolne/sprzet.js` (model)
+i `wspolne/sprzet-widok.js` (widok).
 
-- **Trzy wersje w jednym widoku, przełącznik A · B · C na górze** (`.sp-wersje`, tymczasowy; wybór w `localStorage`
-  `k2.sprzet.wersja`, domyślnie A). Wszystkie czytają TEN SAM model (`wspolne/sprzet.js`) i TĘ SAMĄ kopię roboczą:
-  „Wymieniono” w jednej widać w pozostałych. Kopia powstaje przy każdym otwarciu widoku (`S.kopia(S.PRZYKLAD)`),
-  **„Zapisz” jest wyłączone** — to prototypy, zapis powstanie dla wybranej wersji.
-  - **A · Garaż** — rower jest bohaterem: karuzela kart (ilustracja roweru z geometrii, rodzaj, „Od lip 2026”, nazwa,
-    pigułka stanu = najgorsza część z liczbą, Dystans / Czas / Jazdy / Masa), pod spodem części aktywnego roweru
-    i wyposażenie. Przewijanie palcem natywne (scroll-snap), strzałki tylko przy kursorze (`any-hover`), kropki, ← →.
-  - **B · Serwis** — najpierw to, co wymaga uwagi: trzy liczniki stanu (zero wyszarzone), karty z pierścieniem zużycia
-    i przyciskiem akcji, reszta pogrupowana po właścicielu w zwartych wierszach, historia jako oś czasu.
-  - **C · Schemat** — rysunek techniczny: tryb **Części** (kropki stanu w miejscach części, wybór zsynchronizowany
-    między kropką, wierszem i panelem; domyślnie najbardziej zużyta) albo **Ustawienie** (litery A–E na liniach
-    wymiarowych + tabela w mm; kursor podgląda wymiar, dotknięcie przypina — `aria-pressed` tylko dla przypiętego).
-    Od 600 px kontenera rysunek z panelem obok, węziej jedno pod drugim. Pod spodem specyfikacja, masa i
-    „Rower + zawodnik” (ostatnia masa z profilu).
+- **Pasek zakładek A · B · C na górze** (`.sp-zak`, wzorzec ARIA zakładek, ← → Home End w pasku). **Litery A, B, C
+  z klawiatury fizycznej przełączają zakładki** (prośba Fryderyka; `aria-keyshortcuts`), małe i wielkie. Nie działają
+  z Ctrl/⌘/Alt, w polu tekstowym, gdy nad oknem stoi inne okienko (np. pytanie o usunięcie) ani poza widokiem
+  „Sprzęt”. Nasłuch na `document`, podpięty RAZ przy wczytaniu modułu. Wybrana zakładka pamiętana do przeładowania
+  strony (jak Tętno · Moc). **Nowa zakładka zaczyna od góry okna** — bez tego zostawało przewinięcie poprzedniej
+  (złapane na zrzucie: fokus wracający na „Usuń rower” przewijał okno).
+  Wąsko: przyciski dzielą szerokość według treści, pismo 13 px, a litery znikają przy kontenerze < 294 px
+  (iPhone SE), żeby „Wyposażenie” mieściło się w całości. Zmierzone co 1 px od 320 do 1000.
+- **A · Garaż** — karuzela kart rowerów (ilustracja z geometrii, rodzaj, „Od lip 2026”, nazwa, pigułka stanu =
+  najgorsza część z liczbą, Dystans / Czas / Jazdy / Masa). Przewijanie palcem natywne (scroll-snap), strzałki tylko
+  przy kursorze (`any-hover`), kropki, ← → w torze.
+  - **Na końcu puste okienko z plusem „Dodaj rower” — NIECZYNNE** (decyzja Fryderyka: „narazie nieczynne, zaraz
+    zajmiemy się funkcjonalnością”): `aria-disabled`, kursor „niedostępne”, dotknięcie nic nie robi, bez udawanej
+    reakcji na najechanie. Jego kropka ma plus zamiast kółka.
+  - **„Usuń rower” pod kartami** najpierw pyta (`<dialog id="tp-pyt-rower">`, wzór pytania o zdjęcie: „Usunąć rower?”,
+    nazwa roweru, Nie / Tak, usuń; Esc i dotknięcie obok = Nie). Po „Tak” pasek „Usunięto rower · <nazwa>” z „Cofnij”
+    (6 s), które wstawia rower z powrotem na jego miejsce. Przy okienku „Dodaj rower” przycisk jest schowany, ale
+    **zajmuje miejsce** (`visibility`) — nic nie skacze. Bez rowerów: samo okienko, bez kropek i bez „Usuń”.
+- **B · Części** — zakładki rowerów (komponent `.tp-podzakladki` jak w Strefach; kropka stanu przy rowerze z problemem),
+  pod spodem części: %, pasek, podpis („Zostało 1 994 km”, „Do 18 wrz 2027”), rozwinięcie ze szczegółami i
+  „Wymieniono” / „Cofnij”. **Wybrany rower jest wspólny dla A i B.** Bez rowerów: „—” i „Brak rowerów”.
+- **C · Wyposażenie** — trenażer („Kalibracja · za 4 dni”) i kask („Po terminie 7 mies.”). **Licznik (Garmin) i pas
+  tętna NIE tutaj** — przyszła sekcja „Connectors” w profilu; bateria pasa wypadła razem z nim. Kreska licznika na
+  kierownicy roweru to część RYSUNKU, nie wyposażenie.
+- **Kopia robocza do zamknięcia widoku, „Zapisz” wyłączone.** Usunięcie roweru i „Wymieniono” żyją do wyjścia
+  z widoku (każde otwarcie = świeże `S.kopia(S.PRZYKLAD)`); zapis powstanie razem z dodawaniem roweru.
+  Stary klucz `k2.sprzet.wersja` (wybór propozycji) moduł sam kasuje z przeglądarki.
+- **BŁĄD Z 5.12.2026: KÓŁKO / GŁADZIK NAD KARTAMI NIE PRZEWIJAŁ OKNA** (zgłoszenie Fryderyka, iPad z kursorem;
+  palcem działało, niżej strony też). Tor karuzeli przewija się w bok, a Safari przykleja cały gest do przewijalnego
+  elementu pod kursorem i okno stoi. Dwie zmiany, **nie cofać żadnej**:
+  1. `.sp-a-tor` ma `overflow-y: hidden` — przy samym `overflow-x: auto` przeglądarka liczy oś Y jako `auto`
+     i tor bywa przewijalny w pionie choćby o piksel; zdjęte też `overscroll-behavior-x: contain`.
+  2. Nie-pasywny nasłuch `wheel` na torze: oś gestu ustala pierwsze zdarzenie po 200 ms przerwy; gest pionowy jest
+     przejmowany (`preventDefault`) i dodawany do `scrollTop` okna, poziomy idzie do karuzeli. Ctrl (szczypanie)
+     i Shift pomijane. Oś ustalana raz na gest, żeby drganie w pionie przy przesuwaniu karuzeli nie ruszało okna.
+  **Chromium tego błędu nie odtwarza** (przewija okno i bez nasłuchu), więc sonda sprawdza zachowanie, nie sam błąd:
+  kółko nad kartą przewija okno i zdarzenie jest przejęte, gest w bok przesuwa karuzelę i nie jest przejęty.
+  **Ostateczny test to iPad Fryderyka.** Nie usuwać nasłuchu argumentem „w Chromium działa i bez niego”.
+- **Model** (`wspolne/sprzet.js`) posprzątany: bez licznika i pasa w wyposażeniu, baterii, specyfikacji, historii,
+  wymiarów i schematu. Zostały: rowery, urządzenia, zużycie, rysunek roweru (`S.svg`), ikona kasku.
 - **Model zużycia** (`S.zuzycie`): część liczona w km ma przebieg = **przebieg roweru − przebieg w dniu montażu**
   (`odKm`), więc nigdy nie ma więcej km niż rower; część liczona czasem — dni od montażu (miesiące przy limicie
   ≥ 60 dni). Stan: **wkrótce od 80% limitu** (`S.PROG_WKROTCE`), **do wymiany od 100%**. Limity w `S.CZESCI` mają
-  źródła w research (łańcuch 3000 km, kaseta 9000, opona tył 3500 / przód 5000, kask 5 lat…); **klocki, owijka,
-  bateria i kalibracja to wartości robocze bez twardego źródła** — do poprawy przez Fryderyka.
-- **Wymiary na schemacie liczą się z tych samych liczb co tabela** (geometria ramy w mm + ustawienie), nie są
-  dorysowane. Schemat ma zawsze kadr z miejscem na wymiary, więc rower nie skacze przy zmianie trybu. Kropki
-  i litery to przyciski HTML nad SVG, w procentach pola (`S.naProcent`). Litera B stoi na prawo od pionu przez
-  suport (z lewej leży siodło), C na 70% swojej linii (nad B byłaby na niej).
-- **Prawdziwe (Strava, 5.12.2026):** nazwy, przebiegi (727 i 1006 km), jazdy, czas, masy, daty pierwszych jazd
-  z licznikiem, pasem i trenażerem. **Przykładowe:** zużycie części, ustawienie, specyfikacja, wymiany w historii.
+  źródła w research (łańcuch 3000 km, kaseta 9000, opona tył 3500 / przód 5000, kask 5 lat…); **klocki, owijka
+  i kalibracja to wartości robocze bez twardego źródła** — do poprawy przez Fryderyka.
+- **Prawdziwe (Strava, 5.12.2026):** nazwy, przebiegi (727 i 1006 km), jazdy, czas, masy, data pierwszej jazdy na
+  trenażerze. **Przykładowe:** zużycie części, ustawienie (do rysunku), data zakupu kasku.
   **TREK INDOOR ma na Stravie 7,0 kg** — mało prawdopodobne; do sprawdzenia z Fryderykiem.
 - **Kask ma własny rysunek** (`S.ikonaKask`, styl Phosphor) — Phosphor nie ma kasku rowerowego.
-- **Dwa błędy złapane sondą, nie okiem — nie cofać:**
-  1. **Karuzela A przełączała rower dwa razy.** Strzałka i kropka przełączają rower od razu, a tor dojeżdża płynnie;
-     po drodze środek toru mija najpierw starą kartę, więc obsługa przewijania wracała na chwilę do poprzedniego
-     roweru i lista części mrugała. Teraz blokada `jedzieDo` (do dojazdu albo 1 s; palec ją zdejmuje).
-  2. **Karty „wymaga uwagi” w B: dwie kolumny dopiero od 300 px na kartę**, `minmax(min(300px, 100%), 1fr)`.
-     Przy 250 px pigułka „Po terminie 7 mies.” była ucięta w oknie 580–600 px; samo 300 px bez `min(…, 100%)`
-     wypychało kartę za okno na iPhonie SE (kontener 264 px).
-- Sonda `testy/sprzet.js` (oczekiwane liczby liczy SAMA z danych przykładowych, własną arytmetyką dat, przy zegarze
-  5.12.2026): 4 urządzenia + układ co 10 px od 320 do 1400 przy wysokości 820 i 568 w czterech stanach (A, B,
-  C Części, C Ustawienie) — nic poza oknem, żaden tekst ucięty ani poza pudełkiem, kropki i litery w polu rysunku
-  i nie na sobie, litery nie na siodle. **11 mutacji złapanych** (wybór wersji niezapamiętany, martwe przewijanie,
-  „Cofnij” nieprzywracające, złe liczniki B, odwrócona oś Y kropek, najechanie przypinające wymiar, brak blokady
-  dojazdu karuzeli, lista C niezsynchronizowana z kropką, brak układu obok, wąskie wiersze B, litera B na siodle).
-  Wynik: **6972 kontroli, 0 błędów**. Do tego Sprzęt w strażniku „bez notatek” (5290 z 5290; dwie wstawione
-  notatki — zdanie z kropką i „Wymieniaj owijkę co 12 mies.”, czyli zdanie udające skrót — złapane) i w sondzie
-  najechania (134 z 134; nieaktywna karta roweru bez reakcji na kursor — złapana).
+- **Błąd złapany sondą, nie okiem — nie cofać:** karuzela przełączała rower dwa razy. Strzałka i kropka przełączają
+  rower od razu, a tor dojeżdża płynnie; po drodze środek toru mija najpierw starą kartę, więc obsługa przewijania
+  wracała na chwilę do poprzedniego roweru i lista mrugała. Teraz blokada `jedzieDo` (do dojazdu albo 1 s; palec ją
+  zdejmuje).
+- Sonda `testy/sprzet.js` (oczekiwane liczby i podpisy liczy SAMA z danych przykładowych, własną arytmetyką dat, przy
+  zegarze 5.12.2026): 4 urządzenia (iPad kursorem i dotykiem, iPhone 15 Pro, SE) + układ co 10 px od 320 do 1400 przy
+  wysokości 820 i 568 w pięciu stanach (A, A z okienkiem „Dodaj rower”, B, B rozwinięty, C rozwinięty) — nic poza
+  oknem, żaden tekst ucięty ani poza pudełkiem, aktywna karta w torze. **16 mutacji złapanych** (bez nasłuchu kółka,
+  `overflow-y: auto`, oś zawsze pionowa, litery przy otwartym pytaniu, litery w polu tekstowym, usuwanie bez pytania,
+  „Nie” usuwające, „Usuń” przy okienku „Dodaj rower”, Garmin z powrotem w danych, B niezsynchronizowane z A, brak
+  powrotu na górę przy zmianie zakładki, „Cofnij” nieprzywracające, kropki przy zerze rowerów, zwykły kursor na
+  nieczynnym okienku, wielka litera ignorowana, Ctrl+A przełączające). Kontrola powrotu na górę przeszła mutację
+  dopiero po poprawce: przełączenie literą i tak przewijało okno do fokusu, więc sprawdza się kliknięciem.
+  Do tego Sprzęt w strażniku „bez notatek” (dwie wstawione notatki złapane), w sondzie najechania (wyłączone reguły
+  najechania „Usuń rower” i zakładek złapane) i w sondzie kafli.
 
 ### ~~Lista sekcji w oknie profilu~~ (12.11.2026, szkic Fryderyka — zastąpiona kaflami 5.12.2026; zasada widoku sekcji obowiązuje dalej)
 
@@ -745,8 +768,10 @@ do 5.12 żyły tylko w pamięci starej sesji.
 
 - **Zrobione:** okno „Athlete’s profile” — edycja, zdjęcie, data urodzenia, Budowa ciała (BMI WHO,
   WHtR NICE, dziennik masy), Strefy treningowe (Tętno i Moc: Parametry + kalkulator + strefy własne).
-  **5.12:** sekcje jako trzy kafle z żywymi rysunkami + sekcja **Sprzęt** z trzema propozycjami (§5a).
-- **Czeka na Fryderyka: wybór wersji Sprzętu** (A Garaż, B Serwis, C Schemat, mieszanka albo jego pomysł).
+  **5.12:** sekcje jako trzy kafle z żywymi rysunkami + sekcja **Sprzęt**: po trzech propozycjach wybrana A, podzielona
+  na zakładki A Garaż · B Części · C Wyposażenie (§5a).
+- **Następny krok w Sprzęcie (zapowiedź Fryderyka): działanie okienka „Dodaj rower”** — razem z nim zapis.
+  **Do sprawdzenia na iPadzie:** przewijanie kółkiem/gładzikiem nad kartami (Chromium błędu nie odtwarza).
 - **Otwarte pytanie do Fryderyka:** „Moc progowa” — okienko z wyliczonym progiem (tak jest teraz),
   czy drugie POLE do wpisania? Czeka na odpowiedź.
 - **Zamiar na później:** przełącznik „Aktualizuj FTP z jazd” (zapisany, jeszcze nic nie robi — §5a).

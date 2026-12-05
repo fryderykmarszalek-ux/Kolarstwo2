@@ -1,9 +1,16 @@
 # Sprzęt: research i trzy propozycje (5.12.2026)
 
 Zamówienie Fryderyka: „zrób najpierw swoje wersje, 3 różne, od zera, starannie i estetycznie, po researchu”.
-Sam ma pomysł na tę zakładkę, ale nie jest go pewien. Dlatego to są **propozycje do porównania, a nie decyzja**.
-Kod: `wspolne/sprzet.js` (model, zużycie, rysunek roweru) i `wspolne/sprzet-wersje.js` (trzy widoki).
-Sonda: `testy/sprzet.js`.
+Sam ma pomysł na tę zakładkę, ale nie jest go pewien. Dlatego to były **propozycje do porównania, a nie decyzja**.
+
+> **DECYZJA (5.12.2026): wersja A, zmodyfikowana.** Garaż dzielimy na trzy zakładki: **A Garaż** (karuzela rowerów,
+> „Usuń rower”, puste okienko „Dodaj rower” — na razie nieczynne), **B Części** (części rowerów: łańcuch, kaseta,
+> owijka…), **C Wyposażenie** (kask, kalibracja trenażera). Licznik i pas tętna wypadają — trafią do przyszłej sekcji
+> „Connectors”. Wersje B Serwis i C Schemat usunięte z kodu (zostały w historii gita, commit `93ed66b`). Litery A, B, C
+> z klawiatury przełączają zakładki. Szczegóły: `CLAUDE.md` §5a.
+
+Kod: `wspolne/sprzet.js` (model, zużycie, rysunek roweru) i `wspolne/sprzet-widok.js` (widok).
+Sonda: `testy/sprzet.js`. Sekcje 4–5 niżej opisują stan sprzed decyzji.
 
 ## 1. Co robią popularne serwisy
 

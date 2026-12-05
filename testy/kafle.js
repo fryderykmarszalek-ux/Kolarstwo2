@@ -1,7 +1,7 @@
 // Sonda: sekcje profilu jako trzy kafle (5.12.2026). U=adres, JEDNO=1 (tylko pierwsze urządzenie), BEZ_MIARY=1 (bez przeglądu szerokości)
 // Sprawdza: trzy kafle w JEDNYM rzędzie (lewo · środek · prawo), równe, oddzielone odstępem, wypełniające resztę okna;
 // nazwa na górze, rysunek pod nią zajmuje resztę; ruch po najechaniu i dokończenie taktu po zjechaniu; dotyk bez ruchu;
-// „Sprzęt” otwiera widok sekcji (przełącznik wersji i treść — szczegóły w sprzet.js); układ co 10 px od 320 do 1400 bez wylewania się i przewijania w bok.
+// „Sprzęt” otwiera widok sekcji (zakładki A · B · C i treść — szczegóły w sprzet.js); układ co 10 px od 320 do 1400 bez wylewania się i przewijania w bok.
 const { chromium, devices } = require('playwright');
 const U = process.env.U || 'http://127.0.0.1:8702/';
 let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.log('  ✗ ' + o); } };
@@ -65,12 +65,12 @@ const sprawdzUklad = (u, opis) => {
       await p.tap('.tp-okno-g h2'); await p.waitForTimeout(200);
       T((await zyje()).every((x) => !x), `${nazwa}: dotyk — rysunki stoją`);
     }
-    // „Sprzęt” — widok sekcji z trzema propozycjami (5.12.2026; szczegóły w testy/sprzet.js)
+    // „Sprzęt” — widok sekcji: zakładki A Garaż · B Części · C Wyposażenie (5.12.2026; szczegóły w testy/sprzet.js)
     await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(300);
     const s = await p.evaluate(() => { const q = (x) => document.querySelector(x), wid = (e) => !!e && e.getClientRects().length > 0;
       return { widok: q('#tp-profil').dataset.widokOkna, tytul: q('#tp-tyt-widoku').textContent, wstecz: wid(q('.tp-okno-wstecz')), stopka: wid(q('.tp-okno-st')), zapiszOff: q('[type=submit]').disabled,
-        form: q('[type=submit]').getAttribute('form'), tresc: wid(q('#tp-sprzet-form .sp-wersje')) && wid(q('#tp-sprzet-form .sp-tresc')) && q('#tp-sprzet-form .sp-tresc').children.length > 0, kafle: wid(q('.tp-kafle')) }; });
-    T(s.widok === 'sprzet' && s.tytul === 'Sprzęt' && s.wstecz && s.stopka && s.zapiszOff && s.form === 'tp-sprzet-form' && s.tresc && !s.kafle, `${nazwa}: „Sprzęt” — przełącznik wersji i treść, tytuł, ‹, „Zapisz” wyłączone (${JSON.stringify(s)})`);
+        form: q('[type=submit]').getAttribute('form'), tresc: wid(q('#tp-sprzet-form .sp-zak')) && wid(q('#tp-sprzet-form .sp-tresc')) && q('#tp-sprzet-form .sp-tresc').children.length > 0, kafle: wid(q('.tp-kafle')) }; });
+    T(s.widok === 'sprzet' && s.tytul === 'Sprzęt' && s.wstecz && s.stopka && s.zapiszOff && s.form === 'tp-sprzet-form' && s.tresc && !s.kafle, `${nazwa}: „Sprzęt” — zakładki i treść, tytuł, ‹, „Zapisz” wyłączone (${JSON.stringify(s)})`);
     await klik('.tp-okno-wstecz'); await p.waitForTimeout(300);
     T(await p.$eval('#tp-profil', (d) => d.dataset.widokOkna === 'profil'), `${nazwa}: ‹ wraca do kafli`);
     if (cfg.hasTouch) T((await zyje()).every((x) => !x), `${nazwa}: dotknięcie kafla nie uruchamia ruchu (${await zyje()})`);

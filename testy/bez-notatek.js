@@ -10,7 +10,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready);
     const widoczne = () => p.evaluate(() => {
       const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const korzenie = ['#tp-profil', '#tp-pyt-usun', '#tp-lupa', '#tp-pomiar'].map((s) => document.querySelector(s)).filter((d) => d && d.open);
+      const korzenie = ['#tp-profil', '#tp-pyt-usun', '#tp-pyt-rower', '#tp-lupa', '#tp-pomiar'].map((s) => document.querySelector(s)).filter((d) => d && d.open);
       while (w.nextNode()) { const n = w.currentNode, t = n.textContent.replace(/\s+/g, ' ').trim(); if (!t) continue;
         const el = n.parentElement; if (!korzenie.some((k) => k.contains(el)) || el.closest('option')) continue;
         const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (!r.width || cs.visibility === 'hidden' || cs.opacity === '0' || el.closest('[hidden]')) continue;
@@ -65,14 +65,18 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await klik('.tp-edytuj'); await p.fill('#tp-ur-r', '1975'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — dorosły'); await p.fill('#tp-talia', '120'); await sprawdz('talia — dorosły'); await klik('[data-akcja="anuluj"]');
     await klik('.tp-edytuj'); await p.fill('#tp-ur-r', '2015'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — poza wiekiem'); await klik('[data-akcja="anuluj"]');
     await klik('.tp-edytuj'); await klik('[data-plec="n"]'); await p.fill('#tp-ur-r', '2010'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — bez płci');
-    // Sprzęt — trzy propozycje (5.12.2026)
+    // Sprzęt — A Garaż · B Części · C Wyposażenie (5.12.2026)
     await klik('[data-akcja="anuluj"]'); await klik('[data-sekcja="sprzet"]'); await sprawdz('sprzęt — A');
-    await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await sprawdz('sprzęt — A, rozwinięty wiersz');
-    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
-    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(400); await sprawdz('sprzęt — A, rower 2');
-    await klik('.sp-wersje [data-wersja="serwis"]'); await sprawdz('sprzęt — B'); await klik('.sp-b-grupa .sp-wiersz'); await sprawdz('sprzęt — B, rozwinięty wiersz');
-    await klik('.sp-b-karta [data-akcja="wymien"]'); await sprawdz('sprzęt — B po wymianie');
-    await klik('.sp-wersje [data-wersja="schemat"]'); await sprawdz('sprzęt — C części'); await klik('.sp-c-tryb [data-tryb="ustawienie"]'); await sprawdz('sprzęt — C ustawienie');
-    await klik('.sp-c-zak [data-i="1"]'); await klik('.sp-c-tryb [data-tryb="czesci"]'); await sprawdz('sprzęt — C rower 2');
+    await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
+    await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');
+    await klik('#tp-pyt-rower [data-odp="tak"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
+    await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B');
+    await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await sprawdz('sprzęt — B, rozwinięty wiersz');
+    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await sprawdz('sprzęt — B, pasek Cofnij'); await klik('.sp-toast button');
+    await klik('.sp-rowery [data-i="1"]'); await sprawdz('sprzęt — B, rower 2');
+    await klik('.sp-zak [data-zak="wyposazenie"]'); await sprawdz('sprzęt — C');
+    await klik('.sp-tresc .sp-wiersz[data-cz="k-wym"]'); await sprawdz('sprzęt — C, rozwinięty wiersz');
+    await klik('.sp-zak [data-zak="garaz"]'); for (let i = 0; i < 2; i++) { await klik('.sp-a-usun'); await klik('#tp-pyt-rower [data-odp="tak"]'); }
+    await sprawdz('sprzęt — A bez rowerów'); await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B bez rowerów');
     await c.close(); }
   await b.close(); console.log(`\n${ok} OK, ${zle} źle`); })();
