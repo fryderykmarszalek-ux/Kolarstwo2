@@ -968,12 +968,16 @@
       };
     })();
 
-    // ───── sekcja „Sprzęt” — na razie pusta (5.12.2026); widok, tytuł i stopka jak w każdej sekcji ─────
+    // ───── sekcja „Sprzęt” — trzy propozycje do wyboru (5.12.2026), wspolne/sprzet-wersje.js ─────
+    // Prototypy: akcje („Wymieniono”) działają na kopii roboczej, „Zapisz” zostaje wyłączone — zapis powstanie dla wybranej wersji.
     (function () {
       const f = okno.querySelector('#tp-sprzet-form');
       if (!f) return;
       f.addEventListener('submit', (e) => e.preventDefault());
-      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz() { zapisz.disabled = true; } };
+      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz() {
+        zapisz.disabled = true;
+        if (window.SPRZET_WERSJE) window.SPRZET_WERSJE.otworz(f, { masaZawodnika: () => P.dane().masa });
+      } };
     })();
 
     // ── Zapisz: jedno dotknięcie zapisuje imię, nazwisko, płeć, zdjęcie i datę urodzenia naraz ──

@@ -1,6 +1,7 @@
 // Każde klikalne pole w ramie strony i w mechanizmie profilu musi WIDOCZNIE zareagować na kursor.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
+const U = process.env.U || 'http://127.0.0.1:8702/';   // inna kopia strony (mutacje)
 let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.log('  ✗ ' + o); } };
 (async () => {
   // 1) statycznie: żadna reguła najechania nie może zależeć od „(hover: hover)” — iPad z kursorem ma tam fałsz
@@ -12,7 +13,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   const b = await chromium.launch();
   // 2) mysz: każde pole zmienia wygląd po najechaniu
   const c = await b.newContext({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce' });
-  const p = await c.newPage(); await p.goto('http://127.0.0.1:8702/#pulpit'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+  const p = await c.newPage(); await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
   const wyglad = (s) => p.evaluate((s) => { const e = document.querySelector(s); const st = (x, ps) => { const c = getComputedStyle(x, ps); return [c.backgroundColor, c.color, c.boxShadow, c.borderColor, c.opacity, c.transform, c.textDecorationLine].join('|'); };
     return [e, ...e.querySelectorAll('*')].map((x) => st(x) + st(x, '::before') + st(x, '::after')).join('#') + '§' + getComputedStyle(e).cursor; }, s);
   const sprawdz = async (s, opis, kursor = 'pointer') => {
@@ -75,10 +76,33 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   await sprawdz('.tp-zdj-wybierz', 'okienko: Wybierz zdjęcie');
   await p.setInputFiles('.tp-zdj-plik', './dane/t-portret.jpg'); await p.waitForTimeout(400);
   await sprawdz('.tp-zdj-usun', 'Usuń profilowe');
+  // Sprzęt — trzy propozycje (5.12.2026)
+  await p.click('[data-akcja="anuluj"]'); await p.waitForTimeout(150);
+  await sprawdz('[data-sekcja="sprzet"]', 'kafel „Sprzęt”');
+  await p.click('[data-sekcja="sprzet"]'); await p.waitForTimeout(350);
+  await sprawdz('.sp-wersje [data-wersja="serwis"]', 'sprzęt: przełącznik wersji (niewybrana)');
+  await sprawdz('.sp-a-strz.prawo', 'sprzęt A: strzałka karuzeli'); await sprawdz('.sp-a-kropki [data-i="1"]', 'sprzęt A: kropka karuzeli');
+  { // karta drugiego roweru wystaje zza krawędzi toru — kursor na widoczny kawałek (nad strzałką), bez przewijania toru
+    const s = '.sp-a-karta:not(.aktywna)';
+    const xy = await p.evaluate((s) => { document.querySelector('.tp-okno-tresc').scrollTop = 0;   // najechanie na kropkę przewinęło treść — karta była ponad widokiem
+      const k = document.querySelector(s).getBoundingClientRect(), t = document.querySelector('.sp-a-tor').getBoundingClientRect(); const l = Math.max(k.left, t.left), r = Math.min(k.right, t.right); return [(l + r) / 2, k.top + 40, r - l]; }, s);
+    await p.mouse.move(2, 818); await p.waitForTimeout(60); const w0 = await wyglad(s); await p.mouse.move(xy[0], xy[1]); await p.waitForTimeout(400); const w1 = await wyglad(s);
+    const pod = await p.evaluate(([x, y, s]) => { const e = document.elementFromPoint(x, y), k = document.querySelector(s); return `pod kursorem ${e ? e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] : '—'}, w karcie: ${!!(e && k && k.contains(e))}, krycie ${k && getComputedStyle(k).opacity}`; }, [xy[0], xy[1], s]);
+    T(xy[2] > 6 && w0.split('§')[0] !== w1.split('§')[0] && w1.split('§')[1] === 'pointer', `sprzęt A: karta drugiego roweru (wystaje ${Math.round(xy[2])} px): zmiana po najechaniu, kursor ${w1.split('§')[1]}; ${pod}`);
+  }
+  await sprawdz('.sp-tresc .sp-wiersz[data-cz="s-kas"]', 'sprzęt A: wiersz części');
+  await p.click('.sp-tresc .sp-wiersz[data-cz="s-kas"]'); await p.waitForTimeout(350); await sprawdz('.sp-wiecej [data-akcja="wymien"][data-cz="s-kas"]', 'sprzęt A: Wymieniono');
+  await p.click('.sp-wersje [data-wersja="serwis"]'); await p.waitForTimeout(250);
+  await sprawdz('.sp-b-karta [data-akcja="wymien"]', 'sprzęt B: przycisk w karcie'); await sprawdz('.sp-b-grupa .sp-wiersz', 'sprzęt B: wiersz w grupie');
+  await p.click('.sp-wersje [data-wersja="schemat"]'); await p.waitForTimeout(350);
+  await sprawdz('.sp-c-zak [data-i="1"]', 'sprzęt C: zakładka roweru (nieaktywna)'); await sprawdz('.sp-c-tryb [data-tryb="ustawienie"]', 'sprzęt C: tryb Ustawienie (niewybrany)');
+  await sprawdz('.sp-c-pkt[data-cz="s-lan"]', 'sprzęt C: kropka części'); await sprawdz('.sp-c-wiersz[data-cz="s-kas"]', 'sprzęt C: wiersz części');
+  await p.click('.sp-c-tryb [data-tryb="ustawienie"]'); await p.waitForTimeout(250);
+  await sprawdz('.sp-c-lit[data-wym="siodlo"]', 'sprzęt C: litera wymiaru'); await sprawdz('.sp-c-ust [data-wym="zasieg"]', 'sprzęt C: wiersz wymiaru');
   await c.close();
   // 3) sam dotyk: po stuknięciu nic się nie „przykleja”
   const d = await b.newContext({ ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce' });
-  const q = await d.newPage(); await q.goto('http://127.0.0.1:8702/#pulpit'); await q.waitForTimeout(300);
+  const q = await d.newPage(); await q.goto(U + '#pulpit'); await q.waitForTimeout(300);
   const tlo = () => q.evaluate(() => getComputedStyle(document.querySelector('.tp-bok-ja')).backgroundColor);
   const t0 = await tlo(); await q.tap('.tp-bok-ja'); await q.waitForTimeout(150); await q.keyboard.press('Escape'); await q.waitForTimeout(150);
   T(await tlo() === t0, `dotyk: pole profilu po stuknięciu wraca do wyglądu (${t0} → ${await tlo()})`);

@@ -1,6 +1,6 @@
 #!/bin/bash
 cd .
-for f in strefy-hr strefy-moc bez-notatek najechanie miara-hr-uklad miara-pw-uklad profil edycja edit-obwodka zdjecie urodziny pytanie zawijanie cialo talia-sonda waga-sonda podpisy podpisy-whtr miara-wsk miara-waga strefy kafle; do
+for f in strefy-hr strefy-moc bez-notatek najechanie miara-hr-uklad miara-pw-uklad profil edycja edit-obwodka zdjecie urodziny pytanie zawijanie cialo talia-sonda waga-sonda podpisy podpisy-whtr miara-wsk miara-waga strefy kafle sprzet; do
   printf "%-16s %s\n" $f "$(timeout 900 node $f.js 2>&1 | grep -E 'OK|źle|✗' | tail -1)"; done
 node strefy-hr-test.js | tail -1 | sed 's/^/kalkulator HR    /'; node strefy-moc-test.js | tail -1 | sed 's/^/kalkulator moc   /'
 Z=.

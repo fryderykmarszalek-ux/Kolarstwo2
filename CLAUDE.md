@@ -98,6 +98,8 @@ wspolne/bmi.js                  przelicznik BMI 13–99 lat: tabela WHO 2007 + p
 wspolne/talia.js                przelicznik talia/wzrost (WHtR) według NICE NG246
 wspolne/strefy-tetna.js         strefy tętna: 4 metody (% maks., Karvonen, Friel, Coggan) i strefy własne
 wspolne/strefy-mocy.js          strefy mocy: 7 poziomów Coggana z FTP, testu 20 min, rampy albo CP; strefy własne
+wspolne/sprzet.js               Sprzęt: model (rowery, urządzenia, historia), zużycie części, parametryczny rysunek roweru
+wspolne/sprzet-wersje.js        Sprzęt: trzy propozycje widoku (A Garaż, B Serwis, C Schemat) + przełącznik — §5a
 archiwum/runda-{1,2,3}/         propozycje z rund, nietknięte (każda z własną kopią wspolne/)
 docs/burza-mozgow*.md           notatki z rund
 testy/                          sondy (Playwright) i testy kalkulatorów — testy/README.md
@@ -353,14 +355,63 @@ animacja (zasada żywego pola)”. **Zastępuje listę wierszy z 12.11** (niżej
   i staje w pozycji spoczynkowej, która jest taka sama jak początek i koniec taktu, więc nic nie przeskakuje.
   Dotyk: bez ruchu (stuknięcie i tak otwiera sekcję). `prefers-reduced-motion`: bez ruchu.
 - Klasa `tp-sekcja` zostaje na kaflach — po niej podpina się otwieranie widoku (rejestr `sekcje`, bez zmian).
-- **„Sprzęt” — na razie PUSTY widok** (`sekcje.sprzet`, `#tp-sprzet-form` bez treści): ‹, tytuł, ×, stopka
-  z wyłączonym „Zapisz”. Treść zamówi Fryderyk; propozycja z 5.12 (do decyzji): rowery z typem, masą, zdjęciem
-  i rowerem domyślnym, później przebieg i części z prawdziwych jazd.
+- **„Sprzęt”** — od 5.12 trzy propozycje do wyboru (podsekcja niżej); do tego dnia pusty widok.
 - Sonda `testy/kafle.js`: 4 urządzenia (iPad kursorem i dotykiem, iPhone 15 Pro, SE) + układ co 10 px od 320
   do 1400 przy wysokości 820 i 568 = 2255 kontroli. **8 mutacji złapanych** (kafle w kolumnie, ruch urwany
   przy zjechaniu, brak ruchu po najechaniu, kafle nie do dołu okna, pusty widok Sprzęt niewidoczny, ruch na
   dotyku, mały rysunek, kafle bez odstępu). Pierwsza wersja dawała na iPhonie SE rysunek 59 px w kaflu 83 px
   — złapane miarą, kafel na ≤ 400 px ma węższy margines.
+
+### Sekcja „Sprzęt”: TRZY PROPOZYCJE do wyboru (5.12.2026) — nic z tego nie jest jeszcze decyzją
+
+Fryderyk: „mam pewien pomysł na zakładkę sprzęt, ale nie jestem go pewien. Zrób ty najpierw swoje wersje, 3 różne,
+od zera, starannie i estetycznie, po researchu”. Research, limity części ze źródłami i porównanie wersji:
+**`docs/sprzet-research.md`**. **Czeka na wybór Fryderyka** (jedna z trzech, mieszanka albo jego własny pomysł) —
+dopiero wtedy zapis, prawdziwe dane i sprzątanie dwóch pozostałych.
+
+- **Trzy wersje w jednym widoku, przełącznik A · B · C na górze** (`.sp-wersje`, tymczasowy; wybór w `localStorage`
+  `k2.sprzet.wersja`, domyślnie A). Wszystkie czytają TEN SAM model (`wspolne/sprzet.js`) i TĘ SAMĄ kopię roboczą:
+  „Wymieniono” w jednej widać w pozostałych. Kopia powstaje przy każdym otwarciu widoku (`S.kopia(S.PRZYKLAD)`),
+  **„Zapisz” jest wyłączone** — to prototypy, zapis powstanie dla wybranej wersji.
+  - **A · Garaż** — rower jest bohaterem: karuzela kart (ilustracja roweru z geometrii, rodzaj, „Od lip 2026”, nazwa,
+    pigułka stanu = najgorsza część z liczbą, Dystans / Czas / Jazdy / Masa), pod spodem części aktywnego roweru
+    i wyposażenie. Przewijanie palcem natywne (scroll-snap), strzałki tylko przy kursorze (`any-hover`), kropki, ← →.
+  - **B · Serwis** — najpierw to, co wymaga uwagi: trzy liczniki stanu (zero wyszarzone), karty z pierścieniem zużycia
+    i przyciskiem akcji, reszta pogrupowana po właścicielu w zwartych wierszach, historia jako oś czasu.
+  - **C · Schemat** — rysunek techniczny: tryb **Części** (kropki stanu w miejscach części, wybór zsynchronizowany
+    między kropką, wierszem i panelem; domyślnie najbardziej zużyta) albo **Ustawienie** (litery A–E na liniach
+    wymiarowych + tabela w mm; kursor podgląda wymiar, dotknięcie przypina — `aria-pressed` tylko dla przypiętego).
+    Od 600 px kontenera rysunek z panelem obok, węziej jedno pod drugim. Pod spodem specyfikacja, masa i
+    „Rower + zawodnik” (ostatnia masa z profilu).
+- **Model zużycia** (`S.zuzycie`): część liczona w km ma przebieg = **przebieg roweru − przebieg w dniu montażu**
+  (`odKm`), więc nigdy nie ma więcej km niż rower; część liczona czasem — dni od montażu (miesiące przy limicie
+  ≥ 60 dni). Stan: **wkrótce od 80% limitu** (`S.PROG_WKROTCE`), **do wymiany od 100%**. Limity w `S.CZESCI` mają
+  źródła w research (łańcuch 3000 km, kaseta 9000, opona tył 3500 / przód 5000, kask 5 lat…); **klocki, owijka,
+  bateria i kalibracja to wartości robocze bez twardego źródła** — do poprawy przez Fryderyka.
+- **Wymiary na schemacie liczą się z tych samych liczb co tabela** (geometria ramy w mm + ustawienie), nie są
+  dorysowane. Schemat ma zawsze kadr z miejscem na wymiary, więc rower nie skacze przy zmianie trybu. Kropki
+  i litery to przyciski HTML nad SVG, w procentach pola (`S.naProcent`). Litera B stoi na prawo od pionu przez
+  suport (z lewej leży siodło), C na 70% swojej linii (nad B byłaby na niej).
+- **Prawdziwe (Strava, 5.12.2026):** nazwy, przebiegi (727 i 1006 km), jazdy, czas, masy, daty pierwszych jazd
+  z licznikiem, pasem i trenażerem. **Przykładowe:** zużycie części, ustawienie, specyfikacja, wymiany w historii.
+  **TREK INDOOR ma na Stravie 7,0 kg** — mało prawdopodobne; do sprawdzenia z Fryderykiem.
+- **Kask ma własny rysunek** (`S.ikonaKask`, styl Phosphor) — Phosphor nie ma kasku rowerowego.
+- **Dwa błędy złapane sondą, nie okiem — nie cofać:**
+  1. **Karuzela A przełączała rower dwa razy.** Strzałka i kropka przełączają rower od razu, a tor dojeżdża płynnie;
+     po drodze środek toru mija najpierw starą kartę, więc obsługa przewijania wracała na chwilę do poprzedniego
+     roweru i lista części mrugała. Teraz blokada `jedzieDo` (do dojazdu albo 1 s; palec ją zdejmuje).
+  2. **Karty „wymaga uwagi” w B: dwie kolumny dopiero od 300 px na kartę**, `minmax(min(300px, 100%), 1fr)`.
+     Przy 250 px pigułka „Po terminie 7 mies.” była ucięta w oknie 580–600 px; samo 300 px bez `min(…, 100%)`
+     wypychało kartę za okno na iPhonie SE (kontener 264 px).
+- Sonda `testy/sprzet.js` (oczekiwane liczby liczy SAMA z danych przykładowych, własną arytmetyką dat, przy zegarze
+  5.12.2026): 4 urządzenia + układ co 10 px od 320 do 1400 przy wysokości 820 i 568 w czterech stanach (A, B,
+  C Części, C Ustawienie) — nic poza oknem, żaden tekst ucięty ani poza pudełkiem, kropki i litery w polu rysunku
+  i nie na sobie, litery nie na siodle. **11 mutacji złapanych** (wybór wersji niezapamiętany, martwe przewijanie,
+  „Cofnij” nieprzywracające, złe liczniki B, odwrócona oś Y kropek, najechanie przypinające wymiar, brak blokady
+  dojazdu karuzeli, lista C niezsynchronizowana z kropką, brak układu obok, wąskie wiersze B, litera B na siodle).
+  Wynik: **6972 kontroli, 0 błędów**. Do tego Sprzęt w strażniku „bez notatek” (5290 z 5290; dwie wstawione
+  notatki — zdanie z kropką i „Wymieniaj owijkę co 12 mies.”, czyli zdanie udające skrót — złapane) i w sondzie
+  najechania (134 z 134; nieaktywna karta roweru bez reakcji na kursor — złapana).
 
 ### ~~Lista sekcji w oknie profilu~~ (12.11.2026, szkic Fryderyka — zastąpiona kaflami 5.12.2026; zasada widoku sekcji obowiązuje dalej)
 
@@ -689,12 +740,13 @@ ani żadnego pliku w repo** — repo jest publiczne.
 ## 5b. NA CZYM STANĘLIŚMY — 5.12.2026 (przeniesienie do nowej sesji)
 
 Poprzedni czat zapełnił się i Fryderyk przeniósł pracę do nowej sesji. Cały postęp jest w repo
-(commity do `9d1b03d`) i w tym pliku. **Sondy (testy) są w `testy/`** — instrukcja w `testy/README.md`;
+(stan w chwili przeniesienia: `9d1b03d`; późniejsze zmiany — `git log`) i w tym pliku. **Sondy (testy) są w `testy/`** — instrukcja w `testy/README.md`;
 do 5.12 żyły tylko w pamięci starej sesji.
 
 - **Zrobione:** okno „Athlete’s profile” — edycja, zdjęcie, data urodzenia, Budowa ciała (BMI WHO,
   WHtR NICE, dziennik masy), Strefy treningowe (Tętno i Moc: Parametry + kalkulator + strefy własne).
-  **5.12:** sekcje jako trzy kafle z żywymi rysunkami + pusta sekcja **Sprzęt** (treść do ustalenia).
+  **5.12:** sekcje jako trzy kafle z żywymi rysunkami + sekcja **Sprzęt** z trzema propozycjami (§5a).
+- **Czeka na Fryderyka: wybór wersji Sprzętu** (A Garaż, B Serwis, C Schemat, mieszanka albo jego pomysł).
 - **Otwarte pytanie do Fryderyka:** „Moc progowa” — okienko z wyliczonym progiem (tak jest teraz),
   czy drugie POLE do wpisania? Czeka na odpowiedź.
 - **Zamiar na później:** przełącznik „Aktualizuj FTP z jazd” (zapisany, jeszcze nic nie robi — §5a).

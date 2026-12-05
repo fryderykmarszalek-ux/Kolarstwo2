@@ -23,5 +23,7 @@ Do 5.12.2026 leżały tylko w pamięci jednej sesji czatu — przeniesione tu, �
 | `najechanie.js` | reakcja na kursor (§4a) |
 | `profil.js`, `edycja.js`, `zdjecie.js`, `urodziny.js`, `pytanie.js` | okno profilu |
 | `cialo.js`, `talia-sonda.js`, `waga-sonda.js`, `miara-*.js`, `podpisy*.js` | Budowa ciała i dziennik masy |
+| `kafle.js` | trzy kafle sekcji w oknie profilu, żywe rysunki |
+| `sprzet.js` | Sprzęt: trzy propozycje (A Garaż, B Serwis, C Schemat) na 4 urządzeniach + układ co 10 px od 320 do 1400; oczekiwane liczby liczone w sondzie z danych przykładowych przy zegarze 5.12.2026. `URZ=SE`, `SZER=320-400`, `TYLKO_MIARA=1` |
 | `urzadzenia.js` | przegląd 21 urządzeń |
 | `podglad-*.js` | zrzuty ekranu do obejrzenia |

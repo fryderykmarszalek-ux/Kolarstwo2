@@ -1,6 +1,6 @@
 // Strażnik zasady „profesjonalnie, bez notatek” (12.11.2026): w oknie profilu, pytaniu i powiększeniu żaden
 // widoczny tekst nie może być zdaniem-wyjaśnieniem. Reguła: ≤ 40 znaków na kawałek tekstu, bez kropki na końcu,
-// bez myślnika-wtrącenia i bez zwrotów do czytelnika. Przechodzi przez wszystkie stany, które budowaliśmy.
+// bez myślnika-wtrącenia i bez zwrotów do czytelnika. Przechodzi przez wszystkie stany, które budowaliśmy (od 5.12 także Sprzęt).
 const { chromium, devices } = require('playwright');
 const U = process.env.U || 'http://127.0.0.1:8702/';
 let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.log('  ✗ ' + o); } };
@@ -20,7 +20,8 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
       document.querySelectorAll('.tp-okno-uwaga').forEach((e) => { const a = getComputedStyle(e, '::after').content; if (a && a !== 'none' && e.offsetParent) out.push(a.replace(/^"|"$/g, '')); });
       return out; });
     const sprawdz = async (stan) => { const t = await widoczne();
-      for (const x of t) { const skrot = /^\d* ?[a-ząćęłńóśźż]{2,6}\.$/i.test(x) || (/\s(maks|spocz|mies|min)\.$/.test(x) && x.split(/\s+/).length <= 3);   // „3 mies.”, „wt.”, „Tętno maks.” — skrót, nie zdanie
+      for (const x of t) { const skrot = /^\d* ?[a-ząćęłńóśźż]{2,6}\.$/i.test(x) || (/\s(maks|spocz|mies|min)\.$/.test(x) && x.split(/\s+/).length <= 3)   // „3 mies.”, „wt.”, „Tętno maks.” — skrót, nie zdanie
+        || (/\d\s(mies|min)\.$/.test(x) && x.split(/\s+/).length <= 4);                                                 // liczba z jednostką: „Po terminie 7 mies.”, „5 / 12 mies.” — dłuższe to już zdanie
       T(x.length <= 40 && (skrot || !/[.!]$/.test(x)) && !/ — /.test(x) && !/\b(Ty|Twój|Twoja|Twoje|Dotknij|Kliknij|Pamiętaj|Uwaga:)\b/.test(x), `${nazwa} / ${stan}: „${x}”`); }
       T(t.length > 0, `${nazwa} / ${stan}: brak tekstów — stan nie otworzył się`); };
     const klik = (s) => p.tap(s);
@@ -64,5 +65,14 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await klik('.tp-edytuj'); await p.fill('#tp-ur-r', '1975'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — dorosły'); await p.fill('#tp-talia', '120'); await sprawdz('talia — dorosły'); await klik('[data-akcja="anuluj"]');
     await klik('.tp-edytuj'); await p.fill('#tp-ur-r', '2015'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — poza wiekiem'); await klik('[data-akcja="anuluj"]');
     await klik('.tp-edytuj'); await klik('[data-plec="n"]'); await p.fill('#tp-ur-r', '2010'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — bez płci');
+    // Sprzęt — trzy propozycje (5.12.2026)
+    await klik('[data-akcja="anuluj"]'); await klik('[data-sekcja="sprzet"]'); await sprawdz('sprzęt — A');
+    await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await sprawdz('sprzęt — A, rozwinięty wiersz');
+    await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
+    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(400); await sprawdz('sprzęt — A, rower 2');
+    await klik('.sp-wersje [data-wersja="serwis"]'); await sprawdz('sprzęt — B'); await klik('.sp-b-grupa .sp-wiersz'); await sprawdz('sprzęt — B, rozwinięty wiersz');
+    await klik('.sp-b-karta [data-akcja="wymien"]'); await sprawdz('sprzęt — B po wymianie');
+    await klik('.sp-wersje [data-wersja="schemat"]'); await sprawdz('sprzęt — C części'); await klik('.sp-c-tryb [data-tryb="ustawienie"]'); await sprawdz('sprzęt — C ustawienie');
+    await klik('.sp-c-zak [data-i="1"]'); await klik('.sp-c-tryb [data-tryb="czesci"]'); await sprawdz('sprzęt — C rower 2');
     await c.close(); }
   await b.close(); console.log(`\n${ok} OK, ${zle} źle`); })();
