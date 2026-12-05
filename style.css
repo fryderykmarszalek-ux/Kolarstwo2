@@ -251,7 +251,7 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 
 /* widoki */
 .tp-panel { display: none; }
-.tp-okno[data-widok-okna="profil"] .tp-panel-profil, .tp-okno[data-widok-okna="edycja"] .tp-panel-edycja, .tp-okno[data-widok-okna="cialo"] .tp-panel-cialo, .tp-okno[data-widok-okna="waga"] .tp-panel-waga, .tp-okno[data-widok-okna="strefy"] .tp-panel-strefy { display: block; animation: tp-panel-wej .22s cubic-bezier(.2, .8, .2, 1); }
+.tp-okno[data-widok-okna="profil"] .tp-panel-profil, .tp-okno[data-widok-okna="edycja"] .tp-panel-edycja, .tp-okno[data-widok-okna="cialo"] .tp-panel-cialo, .tp-okno[data-widok-okna="waga"] .tp-panel-waga, .tp-okno[data-widok-okna="strefy"] .tp-panel-strefy, .tp-okno[data-widok-okna="sprzet"] .tp-panel-sprzet { display: block; animation: tp-panel-wej .22s cubic-bezier(.2, .8, .2, 1); }
 @keyframes tp-panel-wej { from { opacity: 0; transform: translateX(10px); } }
 .tp-osoba { display: flex; align-items: center; gap: 18px; }
 .tp-awatar-duzy { width: 72px; height: 72px; font: 800 24px/1 var(--s-f); letter-spacing: .01em; }
@@ -457,20 +457,53 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 /* wąsko nagłówek profilu ma trzy linie — × zostaje w prawym GÓRNYM rogu, a nie na środku wysokości */
 @media (max-width: 480px) { .tp-okno[data-widok-okna="profil"] .tp-okno-x { align-self: flex-start; } }
 
-/* ───── lista sekcji w oknie profilu (12.11.2026, szkic Fryderyka) ─────
-   Wiersz: nazwa, pod nią to, co zapisane; po prawej strzałka. Między wierszami cienka kreska.
-   Każdy wiersz otwiera swój widok w tym samym oknie. Nowa sekcja = nowy <li>, styl bez zmian. */
-.tp-sekcje { list-style: none; margin: -10px 0 0; padding: 0; }
-.tp-sekcje li + li { border-top: 1px solid var(--s-linia); }
-.tp-sekcja { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; width: calc(100% + 24px); margin: 4px -12px; padding: 14px 12px; border-radius: 14px;
-  transition: background .15s; -webkit-tap-highlight-color: transparent; }
-.tp-sekcja-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.tp-sekcja-t b { font: 700 16px/1.2 var(--s-f); letter-spacing: -.01em; color: var(--s-tekst); }
-.tp-sekcja-s { flex: none; font-size: 15px; color: var(--s-tekst-3); transition: color .15s, transform .15s; }
-@media (any-hover: hover) { .tp-sekcja:hover { background: var(--tp-szary-1); } .tp-sekcja:hover .tp-sekcja-s { color: var(--s-tekst); transform: translateX(3px); } }
-.tp-sekcja:active { background: var(--tp-szary-2); }
-.tp-sekcja:focus { outline: none; }
-.tp-sekcja:focus-visible { outline: 2px solid var(--s-akcent); outline-offset: -2px; }
+/* ───── sekcje profilu: trzy kafle obok siebie — lewo · środek · prawo (5.12.2026, decyzja Fryderyka) ─────
+   Zastępują listę wierszy z 12.11. Kafel: nazwa na górze, resztę zajmuje rysunek sekcji, który ożywa po najechaniu
+   (klasa .zyje z app.js; reguły wyglądu najechania pod any-hover — §4a). Kafle wypełniają całą wysokość okna. */
+.tp-okno[data-widok-okna="profil"] .tp-okno-tresc { display: flex; flex-direction: column; }
+.tp-okno[data-widok-okna="profil"] .tp-panel-profil { display: flex; flex: 1 0 auto; min-height: 0; }
+.tp-kafle { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 190px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.tp-kafle li { display: flex; min-width: 0; }
+.tp-kafel { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 20px 12px 16px; border-radius: 20px; background: var(--s-karta-2); box-shadow: inset 0 0 0 1px var(--s-linia); cursor: pointer;
+  container-type: inline-size; transition: background .2s, box-shadow .2s, transform .2s cubic-bezier(.2, .8, .2, 1); -webkit-tap-highlight-color: transparent; }
+.tp-kafel-t { font: 700 clamp(12.5px, 8.2cqi, 17px)/1.2 var(--s-f); letter-spacing: -.01em; color: var(--s-tekst); text-align: center; text-wrap: balance; }
+@container (max-width: 159px) { .tp-kafel-t { min-height: 2.4em; } }
+@media (max-width: 400px) { .tp-kafel { padding: 16px 6px 12px; } }   /* wąsko nazwy w dwóch liniach — rysunki i tak na jednej wysokości */
+.tp-kafel-rys { flex: 1; align-self: stretch; min-height: 0; container-type: size; display: grid; place-items: center; color: var(--s-akcent); }
+.tp-kafel-rys svg { display: block; width: min(100cqw, 80cqh, 210px); height: auto; aspect-ratio: 1; overflow: visible; }
+@media (any-hover: hover) { .tp-kafel:hover { background: var(--s-akcent-tlo); box-shadow: inset 0 0 0 1px #CFDDFB, 0 14px 28px -18px rgba(47, 111, 235, .55); transform: translateY(-2px); } }
+.tp-kafel:active { transform: scale(.98); background: var(--s-akcent-tlo); }
+.tp-kafel:focus { outline: none; }
+.tp-kafel:focus-visible { outline: 2px solid var(--s-akcent); outline-offset: 2px; }
+
+/* ruch rysunków. Pozycja spoczynkowa = początek i koniec taktu, więc zatrzymanie po takcie niczego nie przeskakuje */
+.tp-kafel-rys svg * { transform-box: view-box; }
+.tk-reka-l, .tk-reka-p { transform-origin: 128px 110px; }
+.tk-noga-l, .tk-noga-p { transform-origin: 128px 158px; }
+.tk-wskazowka { transform-origin: 128px 176px; transform: rotate(-58deg); }
+.tp-kafel-rys .tk-kolo { transform-box: fill-box; transform-origin: center; }
+.tk-szprychy { stroke-width: 7; opacity: .55; }
+.tk-kreska { opacity: .45; }
+.tk-korba { transform-origin: 122px 168px; }
+.zyje .tk-skok { animation: tk-skok .9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-reka-l { animation: tk-reka-l .9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-reka-p { animation: tk-reka-p .9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-noga-l { animation: tk-noga-l .9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-noga-p { animation: tk-noga-p .9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-wskazowka { animation: tk-wsk 1.9s cubic-bezier(.45, 0, .3, 1) infinite; }
+.zyje .tk-kolo { animation: tk-obrot .8s linear infinite; }
+.zyje .tk-korba { animation: tk-obrot 1.6s linear infinite; }
+@keyframes tk-skok { 0%, 100% { transform: none; } 45% { transform: translateY(-16px); } }
+@keyframes tk-reka-l { 0%, 100% { transform: none; } 45% { transform: rotate(40deg); } }
+@keyframes tk-reka-p { 0%, 100% { transform: none; } 45% { transform: rotate(-40deg); } }
+@keyframes tk-noga-l { 0%, 100% { transform: none; } 45% { transform: rotate(13deg); } }
+@keyframes tk-noga-p { 0%, 100% { transform: none; } 45% { transform: rotate(-13deg); } }
+@keyframes tk-wsk { 0%, 100% { transform: rotate(-58deg); } 38% { transform: rotate(62deg); } 46% { transform: rotate(50deg); } 54% { transform: rotate(58deg); } 62% { transform: rotate(54deg); } }
+@keyframes tk-obrot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tp-kafel { transition: none; } .zyje .tp-kafel-rys * { animation: none; } }
+@media (max-width: 640px) { .tp-kafle { gap: 10px; } }
+@media (max-width: 360px) { .tp-kafle { gap: 8px; } }
 
 /* ───── widok sekcji „Budowa ciała” ───── */
 .tp-panel-sekcja { container-type: inline-size; }
@@ -505,7 +538,7 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .tp-bmi-progi span { font: 700 11.5px/14px var(--s-f); color: var(--s-tekst-2); font-variant-numeric: tabular-nums; }
 .tp-bmi-strefy span { font: 600 11px/14px var(--s-f); color: var(--s-tekst-3); }
 @container (max-width: 399px) { .tp-bmi { padding: 16px; } .tp-bmi-l b { font-size: 34px; } .tp-bmi-strefy span { font-size: 10.5px; } .tp-pola.tp-pola-cialo { gap: 0 10px; } }
-@media (prefers-reduced-motion: reduce) { .tp-bmi-znak, .tp-sekcja, .tp-sekcja-s { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tp-bmi-znak { transition: none; } }
 
 /* karta BMI bez zdań: brak danych = wyszarzona kreska i krótka informacja w miejscu werdyktu;
    wynik = werdykt, skala i dwa wskaźniki (norma według WHO, centyl dla wieku 13–19 lat) */
@@ -656,7 +689,6 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 
 /* ───── wiersz sekcji: ikona w miękkim kwadracie + nazwa (13.11.2026 — bez podpisu z danymi) ───── */
 .tp-sekcja-ik { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--s-akcent-tlo); color: var(--s-akcent); font-size: 19px; }
-.tp-sekcja { padding: 12px 12px; }
 
 /* ───── podzakładki (Strefy treningowe: Tętno · Moc) ─────
    Dwie równe kolumny na całą szerokość, ikona + nazwa; aktywna ciemna, nieaktywna szara.

@@ -164,7 +164,7 @@ Treść okna (12.11.2026): **na górze okna awatar + imię i nazwisko + „Edit�
 „FM · Athlete’s profile” — poprawka Fryderyka z tego samego dnia), pod spodem na razie pusto;
 widok edycji opisany niżej. **Pole w lewym dolnym rogu: awatar, imię i nazwisko, pod nimi
 „Athlete’s profile”**, a strzałka › pokazuje, że się otwiera.
-**Pod nagłówkiem stoi lista sekcji (od 12.11.2026, niżej); nie dokładać sekcji z własnej inicjatywy —
+**Pod nagłówkiem stoją trzy kafle sekcji (od 5.12.2026, niżej; wcześniej lista); nie dokładać sekcji z własnej inicjatywy —
 każdą zamawia Fryderyk.** JOIN był tylko
 wzorem „mniej więcej” — **żadnych grup ani obserwujących**, decyzja Fryderyka.
 
@@ -331,7 +331,38 @@ wzorem „mniej więcej” — **żadnych grup ani obserwujących**, decyzja Fry
 - Sondy: 43 kontrole (płeć i pytanie) na 3 urządzeniach, **cztery celowo wstawione błędy
   złapane** (usuwanie bez pytania, „Nie” usuwające, tło jako „Tak”, podpis płci nieodświeżany).
 
-### Lista sekcji w oknie profilu (12.11.2026, szkic Fryderyka)
+### Sekcje profilu jako TRZY KAFLE — lewo · środek · prawo (5.12.2026, decyzja Fryderyka)
+
+Fryderyk: „oprócz sprzętu nic więcej nie planuję, więc zamiast dawać jeden pod drugim, podziel to na 3: lewo,
+środek i prawo, każda oddzielona; na górze zakładki napis, pod nią resztę miejsca ma zająć ikonka; po najechaniu
+animacja (zasada żywego pola)”. **Zastępuje listę wierszy z 12.11** (niżej, jako ślad).
+
+- **Trzy kafle w JEDNYM rzędzie na KAŻDEJ szerokości** (`.tp-kafle`, siatka 3 × 1fr): Budowa ciała · Strefy
+  treningowe · **Sprzęt**. Odstęp 14 px (10 px ≤ 640, 8 px ≤ 360), każdy kafel ma własne tło i obrys. Kafle
+  wypełniają całą wysokość okna profilu (min. 190 px; niższe okno się przewija).
+- **Nazwa na górze, pod nią rysunek na resztę miejsca.** Pismo nazwy z szerokości KAFLA (`cqi`, 12,5–17 px);
+  w kaflu < 160 px nazwa ma zawsze miejsce na dwie linie, żeby rysunki stały na jednej wysokości. Rysunek:
+  `min(100cqw, 80cqh, 210px)` z kontenera `size`.
+- **Rysunki to własne SVG w stylu Phosphor** (kreska 14 na 256, zaokrąglone końce), rozbite na części, bo ikona
+  z czcionki jest jednym kształtem i nie da się ruszyć jej fragmentu: ludzik (głowa, ręce, nogi), licznik
+  (łuk, kreski, wskazówka), rower (koła ze szprychami, rama, korba). Barwa `--s-akcent`.
+- **Żywe pole:** po najechaniu kursorem (iPad z gładzikiem to `pointerType: mouse`) albo przy fokusie z klawiatury
+  kafel dostaje klasę `.zyje`: ludzik robi pajacyka (0,9 s), wskazówka przechodzi przez skalę i drga na górze (1,9 s),
+  koła i korba się kręcą (0,8 / 1,6 s). Do tego tło kafla niebieskieje i kafel unosi się o 2 px (`any-hover`).
+  **Po zjechaniu ruch NIE urywa się w połowie** — kończy bieżący takt (`animationiteration` na elemencie `.tk-takt`)
+  i staje w pozycji spoczynkowej, która jest taka sama jak początek i koniec taktu, więc nic nie przeskakuje.
+  Dotyk: bez ruchu (stuknięcie i tak otwiera sekcję). `prefers-reduced-motion`: bez ruchu.
+- Klasa `tp-sekcja` zostaje na kaflach — po niej podpina się otwieranie widoku (rejestr `sekcje`, bez zmian).
+- **„Sprzęt” — na razie PUSTY widok** (`sekcje.sprzet`, `#tp-sprzet-form` bez treści): ‹, tytuł, ×, stopka
+  z wyłączonym „Zapisz”. Treść zamówi Fryderyk; propozycja z 5.12 (do decyzji): rowery z typem, masą, zdjęciem
+  i rowerem domyślnym, później przebieg i części z prawdziwych jazd.
+- Sonda `testy/kafle.js`: 4 urządzenia (iPad kursorem i dotykiem, iPhone 15 Pro, SE) + układ co 10 px od 320
+  do 1400 przy wysokości 820 i 568 = 2255 kontroli. **8 mutacji złapanych** (kafle w kolumnie, ruch urwany
+  przy zjechaniu, brak ruchu po najechaniu, kafle nie do dołu okna, pusty widok Sprzęt niewidoczny, ruch na
+  dotyku, mały rysunek, kafle bez odstępu). Pierwsza wersja dawała na iPhonie SE rysunek 59 px w kaflu 83 px
+  — złapane miarą, kafel na ≤ 400 px ma węższy margines.
+
+### ~~Lista sekcji w oknie profilu~~ (12.11.2026, szkic Fryderyka — zastąpiona kaflami 5.12.2026; zasada widoku sekcji obowiązuje dalej)
 
 - **Wiersze oddzielone cienką kreską: nazwa, pod nią to, co zapisane, po prawej strzałka ›.**
   Szkic był „mniej więcej”; liczba wierszy nieznana — nowa sekcja to nowy `<li>` w `.tp-sekcje`.
@@ -663,6 +694,7 @@ do 5.12 żyły tylko w pamięci starej sesji.
 
 - **Zrobione:** okno „Athlete’s profile” — edycja, zdjęcie, data urodzenia, Budowa ciała (BMI WHO,
   WHtR NICE, dziennik masy), Strefy treningowe (Tętno i Moc: Parametry + kalkulator + strefy własne).
+  **5.12:** sekcje jako trzy kafle z żywymi rysunkami + pusta sekcja **Sprzęt** (treść do ustalenia).
 - **Otwarte pytanie do Fryderyka:** „Moc progowa” — okienko z wyliczonym progiem (tak jest teraz),
   czy drugie POLE do wpisania? Czeka na odpowiedź.
 - **Zamiar na później:** przełącznik „Aktualizuj FTP z jazd” (zapisany, jeszcze nic nie robi — §5a).

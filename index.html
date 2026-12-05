@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="wspolne/ikony/fill/style.css?v=7">
   <link rel="stylesheet" href="wspolne/ikony/bold/style.css?v=7">
   <link rel="stylesheet" href="wspolne/web.css?v=8">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <div class="tp">
@@ -64,22 +64,54 @@
     <div class="tp-okno-tresc">
       <!-- widok 1: profil -->
       <!-- treść profilu dojdzie później; awatar, imię i nazwisko stoją w nagłówku okna -->
-      <!-- lista sekcji: każdy wiersz otwiera swój widok w TYM SAMYM oknie, z „Zapisz” na dole jak w edycji.
-           Kolejne sekcje = kolejne <li>. Wiersz to ikona i nazwa — bez podpisu z danymi (decyzja z 13.11.2026). -->
+      <!-- sekcje profilu jako TRZY KAFLE obok siebie: lewo · środek · prawo (decyzja Fryderyka 5.12.2026,
+           zamiast listy wierszy). Na górze kafla nazwa, resztę zajmuje rysunek sekcji; po najechaniu rysunek
+           ożywa („zasada żywego pola”). Rysunki to własne SVG w stylu Phosphor, rozbite na części, żeby dało się
+           ruszać kołami, wskazówką i ramionami. Klasa tp-sekcja zostaje: po niej podpina się otwieranie widoku. -->
       <section class="tp-panel tp-panel-profil" aria-label="Athlete’s profile">
-        <ul class="tp-sekcje">
+        <ul class="tp-kafle">
           <li>
-            <button class="tp-sekcja" type="button" data-sekcja="cialo">
-              <span class="tp-sekcja-ik" aria-hidden="true"><i class="ph-bold ph-person-simple"></i></span>
-              <span class="tp-sekcja-t"><b>Budowa ciała</b></span>
-              <i class="ph-bold ph-caret-right tp-sekcja-s" aria-hidden="true"></i>
+            <button class="tp-sekcja tp-kafel" type="button" data-sekcja="cialo" data-ruch="cialo">
+              <span class="tp-kafel-t">Budowa ciała</span>
+              <span class="tp-kafel-rys" aria-hidden="true">
+                <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+                  <g class="tk-skok tk-takt">
+                    <circle cx="128" cy="50" r="22"/>
+                    <path class="tk-reka-l" d="M128 110 L44 128"/>
+                    <path class="tk-reka-p" d="M128 110 L212 128"/>
+                    <path d="M128 104 V158"/>
+                    <path class="tk-noga-l" d="M128 158 L88 226"/>
+                    <path class="tk-noga-p" d="M128 158 L168 226"/>
+                  </g>
+                </svg>
+              </span>
             </button>
           </li>
           <li>
-            <button class="tp-sekcja" type="button" data-sekcja="strefy">
-              <span class="tp-sekcja-ik" aria-hidden="true"><i class="ph-bold ph-gauge"></i></span>
-              <span class="tp-sekcja-t"><b>Strefy treningowe</b></span>
-              <i class="ph-bold ph-caret-right tp-sekcja-s" aria-hidden="true"></i>
+            <button class="tp-sekcja tp-kafel" type="button" data-sekcja="strefy" data-ruch="strefy">
+              <span class="tp-kafel-t">Strefy treningowe</span>
+              <span class="tp-kafel-rys" aria-hidden="true">
+                <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M32 176 A96 96 0 0 1 224 176"/>
+                  <path class="tk-kreska" d="M60.1 108.1 L71.4 119.4 M128 80 V96 M195.9 108.1 L184.6 119.4"/>
+                  <path class="tk-kreska" d="M36 176 H60 M196 176 H220"/>
+                  <path class="tk-wskazowka tk-takt" d="M128 176 L128 104"/>
+                  <circle cx="128" cy="176" r="12" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button class="tp-sekcja tp-kafel" type="button" data-sekcja="sprzet" data-ruch="sprzet">
+              <span class="tp-kafel-t">Sprzęt</span>
+              <span class="tp-kafel-rys" aria-hidden="true">
+                <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+                  <g class="tk-kolo"><circle cx="62" cy="168" r="44"/><path class="tk-szprychy" d="M62 136 V200 M34.3 152 L89.7 184 M34.3 184 L89.7 152"/></g>
+                  <g class="tk-kolo"><circle cx="194" cy="168" r="44"/><path class="tk-szprychy" d="M194 136 V200 M166.3 152 L221.7 184 M166.3 184 L221.7 152"/></g>
+                  <path d="M62 168 L122 168 L104 102 Z M104 102 H178 M122 168 L176 112 M176 96 L194 168 M104 102 L98 82 M84 80 H114 M176 96 L172 80 H192"/>
+                  <path class="tk-korba tk-takt" d="M122 168 L136 186"/>
+                </svg>
+              </span>
             </button>
           </li>
         </ul>
@@ -210,6 +242,8 @@
         <div class="tp-waga-lista" id="tp-waga-lista"></div>
         <div class="tp-toast" id="tp-toast" role="status" hidden><span id="tp-toast-t"></span><button type="button" id="tp-toast-cofnij">Cofnij</button></div>
       </form>
+      <!-- widok 5: Sprzęt — na razie pusty (5.12.2026, Fryderyk: „dodaj zakładkę sprzęt na razie pustą”) -->
+      <form class="tp-panel tp-panel-sekcja tp-panel-sprzet" id="tp-sprzet-form" novalidate aria-label="Sprzęt"></form>
     </div>
     <footer class="tp-okno-st">
       <p class="tp-okno-uwaga" role="status"></p>
@@ -261,6 +295,6 @@
   <script src="wspolne/wykresy.js?v=8"></script>
   <script src="wspolne/apka.js?v=6"></script>
   <script src="wspolne/web.js?v=8"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

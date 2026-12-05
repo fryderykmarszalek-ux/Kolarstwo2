@@ -167,6 +167,19 @@
     okno.querySelector('.tp-edytuj').addEventListener('click', () => pokazWidok('edycja'));
     wstecz.addEventListener('click', cofnijWidok);
     okno.querySelectorAll('.tp-sekcja').forEach((b) => b.addEventListener('click', () => { if (sekcje[b.dataset.sekcja]) pokazWidok(b.dataset.sekcja); }));
+    // kafle sekcji: rysunek ożywa po najechaniu kursorem albo przy fokusie z klawiatury („zasada żywego pola”, 5.12.2026).
+    // Po zjechaniu ruch NIE urywa się w połowie — kończy bieżący takt (zdarzenie animationiteration na .tk-takt)
+    // i dopiero wtedy staje w pozycji spoczynkowej, która jest taka sama jak początek i koniec taktu, więc nic nie skacze.
+    okno.querySelectorAll('.tp-kafel').forEach((k) => {
+      let dokoncz = false;
+      const start = () => { dokoncz = false; k.classList.add('zyje'); };
+      const stop = () => { if (k.classList.contains('zyje')) dokoncz = true; };
+      k.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') start(); });   // kursor iPada to „mouse”
+      k.addEventListener('pointerleave', stop);
+      k.addEventListener('focus', () => { if (k.matches(':focus-visible')) start(); });
+      k.addEventListener('blur', stop);
+      k.addEventListener('animationiteration', (e) => { if (dokoncz && e.target.classList.contains('tk-takt')) { dokoncz = false; k.classList.remove('zyje'); } });
+    });
     okno.querySelector('[data-akcja="anuluj"]').addEventListener('click', cofnijWidok);
     // Esc w edycji i w sekcji cofa do profilu zamiast zamykać okno
     // (gdy otwarte jest okienko zdjęcia, Esc zamyka najpierw tylko je)
@@ -953,6 +966,14 @@
           requestAnimationFrame(() => { if (el.wyk.clientWidth) rysujWykres(Math.round(el.wyk.clientWidth)); });
         },
       };
+    })();
+
+    // ───── sekcja „Sprzęt” — na razie pusta (5.12.2026); widok, tytuł i stopka jak w każdej sekcji ─────
+    (function () {
+      const f = okno.querySelector('#tp-sprzet-form');
+      if (!f) return;
+      f.addEventListener('submit', (e) => e.preventDefault());
+      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz() { zapisz.disabled = true; } };
     })();
 
     // ── Zapisz: jedno dotknięcie zapisuje imię, nazwisko, płeć, zdjęcie i datę urodzenia naraz ──

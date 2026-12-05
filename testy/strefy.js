@@ -14,16 +14,15 @@ const URZ = process.env.JEDNO ? URZ_ALL.slice(0, 1) : URZ_ALL;
       const t = [...document.querySelectorAll('.tp-podzakladki [role="tab"]')], pasek = q('.tp-podzakladki-pasek').getBoundingClientRect();
       const akt = t.find((x) => x.getAttribute('aria-selected') === 'true'), ar = akt && akt.getBoundingClientRect(), sp = akt && akt.querySelector('span').getBoundingClientRect(), ik = akt && akt.querySelector('i').getBoundingClientRect();
       return { widok: q('#tp-profil').dataset.widokOkna, open: q('#tp-profil').open, tytul: q('#tp-tyt-widoku').textContent, wstecz: wid(q('.tp-okno-wstecz')), stopka: wid(q('.tp-okno-st')), zapiszOff: q('[type=submit]').disabled,
-        wiersze: [...document.querySelectorAll('.tp-sekcja')].map((w) => w.innerText.trim()), podpisy: document.querySelectorAll('.tp-sekcja-t small, [data-sekcja-opis]').length,
-        ikony: document.querySelectorAll('.tp-sekcja .tp-sekcja-ik i').length, kreski: [...document.querySelectorAll('.tp-sekcje li')].map((li) => getComputedStyle(li).borderTopStyle),
+        wiersze: [...document.querySelectorAll('.tp-sekcja')].map((w) => w.querySelector('.tp-kafel-t').textContent.trim()), podpisy: document.querySelectorAll('.tp-kafel-t small, [data-sekcja-opis]').length,
+        ikony: document.querySelectorAll('.tp-sekcja .tp-kafel-rys svg').length,
         taby: t.map((x) => x.innerText.trim()), akt: akt && akt.dataset.strefy, ikonyTab: t.map((x) => !!x.querySelector('i')),
         panele: [...document.querySelectorAll('.tp-strefy-panel')].map((x) => wid(x)), fokus: document.activeElement.dataset.strefy || document.activeElement.id,
         pasekPod: !!ar && Math.abs(pasek.bottom - ar.bottom) < 3 && pasek.left <= ik.left && pasek.right >= sp.right && pasek.width < ar.width, pasekW: pasek.width,
         role: t.every((x) => x.getAttribute('aria-controls') && document.getElementById(x.getAttribute('aria-controls'))?.getAttribute('role') === 'tabpanel'),
         przewijanie: q('.tp-okno-tresc').scrollWidth - q('.tp-okno-tresc').clientWidth }; });
     await klik('.tp-bok-ja'); await p.waitForTimeout(100); let s = await S();
-    T(JSON.stringify(s.wiersze) === JSON.stringify(['Budowa ciała', 'Strefy treningowe']) && s.podpisy === 0 && s.ikony === 2, `${nazwa}: lista — „${s.wiersze.join(' / ')}”, bez podpisów pod nazwą, z ikonami`);
-    T(s.kreski[0] === 'none' && s.kreski[1] === 'solid', `${nazwa}: kreska między wierszami (${s.kreski})`);
+    T(JSON.stringify(s.wiersze) === JSON.stringify(['Budowa ciała', 'Strefy treningowe', 'Sprzęt']) && s.podpisy === 0 && s.ikony === 3, `${nazwa}: kafle — „${s.wiersze.join(' / ')}”, bez podpisów, z rysunkami`);
     await klik('[data-sekcja="strefy"]'); await p.waitForTimeout(120); s = await S();
     T(s.widok === 'strefy' && s.tytul === 'Strefy treningowe' && s.wstecz && s.stopka && s.zapiszOff, `${nazwa}: widok sekcji — tytuł, ‹, stopka, „Zapisz” wyłączone`);
     T(JSON.stringify(s.taby) === JSON.stringify(['Tętno', 'Moc']) && s.ikonyTab.every(Boolean) && s.role, `${nazwa}: podzakładki „${s.taby.join(' · ')}” z ikonami i panelami`);

@@ -14,7 +14,7 @@ const pl = (n) => n.toFixed(1).replace('.', ',');
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(200);
     const S = () => p.evaluate(() => { const q = (s) => document.querySelector(s), wid = (s) => { const e = q(s); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; };
       return { open: q('#tp-profil').open, widok: q('#tp-profil').dataset.widokOkna, tytul: q('#tp-tyt-widoku').textContent, tytulWid: wid('#tp-tyt-widoku'), wstecz: wid('.tp-okno-wstecz'), edit: wid('.tp-edytuj'), awatar: wid('.tp-okno-awatar-p'), plec: wid('.tp-okno-plec'), stopka: wid('.tp-okno-st'),
-        lista: wid('.tp-sekcje'), form: wid('#tp-cialo-form'), edycja: wid('#tp-profil-form'), opis: (q('[data-sekcja-opis="cialo"]') || {}).textContent || '', opisPusty: true,
+        lista: wid('.tp-kafle'), form: wid('#tp-cialo-form'), edycja: wid('#tp-profil-form'), opis: (q('[data-sekcja-opis="cialo"]') || {}).textContent || '', opisPusty: true,
         zapiszOff: q('[type=submit]').disabled, zapiszForm: q('[type=submit]').getAttribute('form'), stan: q('#tp-bmi').dataset.stan, karta: q('#tp-bmi').innerText.replace(/\s+/g, ' '),
         liczba: (q('.tp-bmi-l b') || {}).textContent, werdykt: (q('.tp-bmi-werdykt') || {}).innerText, poziom: (q('.tp-bmi-werdykt') || { dataset: {} }).dataset.poziom, werdyktIk: !!q('.tp-bmi-werdykt i'),
         progi: [...document.querySelectorAll('.tp-bmi-progi span')].map((e) => e.textContent), skala: wid('.tp-bmi-skala'),
@@ -26,9 +26,9 @@ const pl = (n) => n.toFixed(1).replace('.', ',');
     // ── lista ──
     await klik('.tp-bok-ja'); await p.waitForTimeout(120); let s = await S();
     T(s.lista && s.opis === '' && s.opisPusty, `${nazwa}: lista z wierszem „Budowa ciała”, pusty opis „${s.opis}”`);
-    const g = await p.evaluate(() => { const r = document.querySelector('.tp-sekcja').getBoundingClientRect(), t = document.querySelector('.tp-sekcja-t b').getBoundingClientRect(), st = document.querySelector('.tp-sekcja-s').getBoundingClientRect(), o = document.querySelector('.tp-okno-tresc').getBoundingClientRect();
-      return { strzalkaZPrawej: st.left > t.right && o.right - st.right < 40, wOknie: r.left >= o.left && r.right <= o.right, wys: r.height, tytul: document.querySelector('.tp-sekcja-t b').textContent }; });
-    T(g.tytul === 'Budowa ciała' && g.strzalkaZPrawej && g.wOknie && g.wys >= 44, `${nazwa}: wiersz w oknie, strzałka po prawej, wysokość ${Math.round(g.wys)} px`);
+    const g = await p.evaluate(() => { const r = document.querySelector('.tp-sekcja').getBoundingClientRect(), o = document.querySelector('.tp-okno-tresc').getBoundingClientRect();
+      return { wOknie: r.left >= o.left && r.right <= o.right, wys: r.height, tytul: document.querySelector('.tp-sekcja .tp-kafel-t').textContent }; });
+    T(g.tytul === 'Budowa ciała' && g.wOknie && g.wys >= 44, `${nazwa}: kafel „Budowa ciała” w oknie, wysokość ${Math.round(g.wys)} px`);
     // ── wejście w sekcję ──
     await klik('.tp-sekcja'); await p.waitForTimeout(120); s = await S();
     T(s.widok === 'cialo' && s.tytul === 'Budowa ciała' && s.tytulWid && s.wstecz && !s.edit && !s.awatar && !s.plec && s.stopka && s.form && !s.lista && !s.edycja, `${nazwa}: widok sekcji — tytuł, ‹, stopka; bez awatara, „Edit” i płci`);
