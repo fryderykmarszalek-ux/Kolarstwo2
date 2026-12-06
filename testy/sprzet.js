@@ -60,6 +60,18 @@ const UKLAD = () => {
     const tv = 0.25 * parseFloat(getComputedStyle(el).fontSize);
     if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - tv || r.bottom > b.bottom + tv) out.poza.push(`„${n.textContent.trim()}” poza ${nazwa(box)} (${Math.round(r.left - b.left)}/${Math.round(b.right - r.right)}/${Math.round(r.top - b.top)}/${Math.round(b.bottom - r.bottom)})`);
   }
+  const ak = q('.sp-a-karta.aktywna[data-rower]');
+  out.glowa = [];
+  if (ak) {
+    const r = (s) => ak.querySelector(s).getBoundingClientRect(), K = ak.getBoundingClientRect(), pad = parseFloat(getComputedStyle(ak).paddingRight);
+    const typ = r('.sp-typ'), od = r('.sp-a-od'), u = r('.sp-a-usun');
+    if (Math.abs(u.right - (K.right - pad)) > 1.5) out.glowa.push(`„Usuń” nie przy prawej krawędzi (${Math.round(K.right - pad - u.right)} px)`);
+    if (Math.abs(u.top - typ.top) > 1.5) out.glowa.push(`„Usuń” nie w rzędzie rodzaju (${Math.round(u.top - typ.top)} px)`);
+    if (u.left - typ.right < 12) out.glowa.push(`„Usuń” ${Math.round(u.left - typ.right)} px od rodzaju`);
+    if (u.left - od.right < 12) out.glowa.push(`„Usuń” ${Math.round(u.left - od.right)} px od daty`);
+    if (od.top < typ.bottom + 4) out.glowa.push(`data nie pod rodzajem (${Math.round(od.top - typ.bottom)} px)`);
+    if (od.left < typ.left - 0.5 || od.left > typ.left + 6) out.glowa.push(`data nie wyrównana do rodzaju (${Math.round(od.left - typ.left)} px)`);
+  }
   return out;
 };
 const sprawdzUklad = (u, opis) => {
@@ -68,7 +80,9 @@ const sprawdzUklad = (u, opis) => {
   T(!u.wylewa.length, `${opis}: poza oknem: ${u.wylewa.slice(0, 3).join('; ')}`);
   T(!u.uciete.length, `${opis}: ucięty tekst: ${u.uciete.slice(0, 3).join('; ')}`);
   T(!u.poza.length, `${opis}: tekst poza pudełkiem: ${u.poza.slice(0, 3).join('; ')}`);
+  T(!u.glowa.length, `${opis}: nagłówek karty: ${u.glowa.join('; ')}`);
 };
+const USUN = '.sp-a-karta.aktywna .sp-a-usun';
 const KARTA_W_TORZE = () => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna').getBoundingClientRect(); return a.width > 0 && a.left >= t.left - 1 && a.right <= t.right + 1; };
 
 const URZ_ALL = [['iPad 1180 (kursor)', { viewport: { width: 1180, height: 820 } }], ['iPad 1180 (dotyk)', { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } }],
@@ -103,13 +117,14 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
       kropki: [...document.querySelectorAll('.sp-a-kropki button')].map((x) => (x.classList.contains('plus') ? '+' : 'o') + (x.getAttribute('aria-current') === 'true' ? '*' : '')).join(','),
       kropkiWid: (() => { const k = document.querySelector('.sp-a-kropki'); return k.getClientRects().length > 0 && getComputedStyle(k).display !== 'none'; })(),
       stany: [...document.querySelectorAll('.sp-a-stan')].map((x) => x.textContent).join('|'),
-      usun: (() => { const u = document.querySelector('.sp-a-usun'); return getComputedStyle(u).visibility === 'visible' && u.getClientRects().length > 0; })(),
+      usun: (() => { const u = document.querySelector('.sp-a-karta.aktywna .sp-a-usun'); return !!u && getComputedStyle(u).visibility === 'visible' && u.getClientRects().length > 0 && u.tabIndex === 0; })(),
+      usunInne: [...document.querySelectorAll('.sp-a-karta:not(.aktywna) .sp-a-usun')].every((u) => u.tabIndex === -1 && getComputedStyle(u).pointerEvents === 'none'),
       strzalka: (() => { const e = document.querySelector('.sp-a-strz.prawo'); return e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; })(),
       prawoOff: document.querySelector('.sp-a-strz.prawo').disabled,
       widoczna: (() => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna'); if (!a) return false; const r = a.getBoundingClientRect(); return r.left >= t.left - 1 && r.right <= t.right + 1; })(),
       pytanie: document.getElementById('tp-pyt-rower').open }));
     let a = await stanA();
-    T(a.karty === 'superior*,trek,+' && a.kropki === 'o*,o,+' && a.kropkiWid && a.widoczna && a.usun, `${nazwa}: A — dwa rowery + okienko „Dodaj rower”, pierwszy aktywny i cały widoczny, „Usuń rower” widoczny (${JSON.stringify(a)})`);
+    T(a.karty === 'superior*,trek,+' && a.kropki === 'o*,o,+' && a.kropkiWid && a.widoczna && a.usun && a.usunInne, `${nazwa}: A — dwa rowery + okienko „Dodaj rower”, pierwszy aktywny i cały widoczny, „Usuń rower” widoczny (${JSON.stringify(a)})`);
     T(a.stany === D.rowery.map(stanRoweru).join('|'), `${nazwa}: A — stan na kartach ${a.stany} zamiast ${D.rowery.map(stanRoweru).join('|')}`);
     T(a.strzalka === mysz, `${nazwa}: A — strzałki ${mysz ? 'widoczne przy kursorze' : 'schowane na dotyku'} (${a.strzalka})`);
     T(await ev(() => !/Garmin|Pas tętna|Bateria|Historia/i.test(document.querySelector('#tp-sprzet-form').textContent)), `${nazwa}: A — ani śladu licznika, pasa, baterii i historii`);
@@ -117,16 +132,17 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
     await ev(() => { window.__akt = []; const f = () => { window.__akt.push([...document.querySelectorAll('.sp-a-karta')].findIndex((k) => k.classList.contains('aktywna'))); if (window.__akt.length < 70) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     await klik(mysz ? '.sp-a-strz.prawo' : '.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(1300);
     a = await stanA();
-    T(a.karty === 'superior,trek*,+' && a.kropki === 'o,o*,+' && a.widoczna && a.usun, `${nazwa}: A — ${mysz ? 'strzałka' : 'kropka'} przechodzi na rower 2 (${JSON.stringify(a)})`);
+    T(a.karty === 'superior,trek*,+' && a.kropki === 'o,o*,+' && a.widoczna && a.usun && a.usunInne, `${nazwa}: A — ${mysz ? 'strzałka' : 'kropka'} przechodzi na rower 2 (${JSON.stringify(a)})`);
     const akt = await ev(() => window.__akt), pierwszy1 = akt.indexOf(1);
     T(pierwszy1 >= 0 && !akt.slice(pierwszy1).some((x) => x !== 1), `${nazwa}: A — w czasie dojazdu toru wybór nie wraca do roweru 1 (${[...new Set(akt)].join(' → ')})`);
     await klik(mysz ? '.sp-a-strz.prawo' : '.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(1300);
     a = await stanA();
     const kursorDodaj = await ev(() => getComputedStyle(document.querySelector('.sp-a-dodaj')).cursor);
-    T(a.karty === 'superior,trek,+*' && a.kropki === 'o,o,+*' && a.widoczna && !a.usun && a.prawoOff, `${nazwa}: A — okienko „Dodaj rower” na środku, „Usuń rower” schowany, dalej się nie da (${JSON.stringify(a)})`);
+    T(a.karty === 'superior,trek,+*' && a.kropki === 'o,o,+*' && a.widoczna && !a.usun && a.prawoOff, `${nazwa}: A — okienko „Dodaj rower” na środku, okienko bez „Usuń”, dalej się nie da (${JSON.stringify(a)})`);
     T(kursorDodaj === 'not-allowed' && await ev(() => document.querySelector('.sp-a-dodaj').getAttribute('aria-disabled') === 'true'), `${nazwa}: A — „Dodaj rower” nieczynne: aria-disabled i kursor „niedostępne” (${kursorDodaj})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A okienko „Dodaj rower”`);
-    await klik('.sp-a-nowy .sp-a-dodaj', { force: true });   // aria-disabled — Playwright sam by nie kliknął await p.waitForTimeout(300); a = await stanA();
+    await klik('.sp-a-nowy .sp-a-dodaj', { force: true });   // aria-disabled — Playwright sam by nie kliknął
+    await p.waitForTimeout(300); a = await stanA();
     T(a.karty === 'superior,trek,+*' && !a.pytanie, `${nazwa}: A — dotknięcie nieczynnego okienka nic nie robi (${a.karty})`);
     await ev(() => { document.querySelector('.sp-a-tor').scrollLeft = 0; }); await p.waitForTimeout(400);
     a = await stanA();
@@ -159,32 +175,50 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
     // ── „Usuń rower”: pytanie; Nie, Esc i tło niczego nie usuwają; Tak usuwa, „Cofnij” przywraca ──
     const pyt = () => ev(() => { const d = document.getElementById('tp-pyt-rower'); return { open: d.open, t: d.querySelector('h3').textContent, co: d.querySelector('.tp-pyt-co').textContent }; });
     const ileRowerow = () => ev(() => document.querySelectorAll('.sp-a-karta[data-rower]').length);
-    await klik('.sp-a-usun'); await p.waitForTimeout(300);
+    await klik(USUN); await p.waitForTimeout(300);
     let q = await pyt();
     T(q.open && q.t === 'Usunąć rower?' && q.co === SUP.nazwa, `${nazwa}: „Usuń rower” pyta: ${q.t} / ${q.co}`);
     await p.keyboard.press('b'); await p.waitForTimeout(200);
     T((await zak()).sel === 'garaz' && (await pyt()).open, `${nazwa}: litera B przy otwartym pytaniu nie przełącza zakładki`);
     await klik('#tp-pyt-rower [data-odp="nie"]'); await p.waitForTimeout(300);
-    T(!(await pyt()).open && (await ileRowerow()) === 2 && (!mysz || await ev(() => document.activeElement.classList.contains('sp-a-usun'))), `${nazwa}: „Nie” zamyka i niczego nie usuwa (rowerów ${await ileRowerow()})`);
-    await klik('.sp-a-usun'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    T(!(await pyt()).open && (await ileRowerow()) === 2, `${nazwa}: „Nie” zamyka i niczego nie usuwa (rowerów ${await ileRowerow()})`);
+    T(await ev(() => document.activeElement === document.getElementById('tp-profil')), `${nazwa}: po „Nie” ${mysz ? 'myszą' : 'palcem'} fokus na oknie, nie na „Usuń” (${await ev(() => document.activeElement.className || document.activeElement.id)})`);
+    // Safari zostawia :hover na przycisku po stuknięciu — wymuszamy :hover przez DevTools i sprawdzamy, że nie świeci na czerwono
+    const wyglad = (wymus) => (async () => { const c = await p.context().newCDPSession(p); await c.send('DOM.enable'); await c.send('CSS.enable');
+      const { root } = await c.send('DOM.getDocument'); const { nodeId } = await c.send('DOM.querySelector', { nodeId: root.nodeId, selector: USUN });
+      await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: wymus ? ['hover'] : [] });
+      await p.waitForTimeout(300);   // przejście barwy trwa 0,15 s — wcześniej odczyt widzi jeszcze stan wyjściowy
+      const w = await ev((s) => { const cs = getComputedStyle(document.querySelector(s)); return `${cs.color}/${cs.backgroundColor}`; }, USUN);
+      await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }); await c.detach(); await p.waitForTimeout(300); return w; })();
+    const spokoj = await wyglad(false), lepki = await wyglad(true);
+    T(lepki === spokoj, `${nazwa}: po „Nie” przyklejony :hover nie podświetla „Usuń” (${lepki} zamiast ${spokoj})`);
+    if (mysz) {
+      const r = await ev((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, USUN);
+      await p.mouse.move(r[0] - 4, r[1]); await p.mouse.move(r[0], r[1]); await p.waitForTimeout(250);
+      const naj = await ev((s) => getComputedStyle(document.querySelector(s)).color, USUN);
+      T(naj === 'rgb(194, 54, 58)', `${nazwa}: prawdziwy kursor nad „Usuń” znów podświetla na czerwono (${naj})`);
+      await p.mouse.move(5, 5); await p.waitForTimeout(150);
+    }
+    await klik(USUN); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     T(!(await pyt()).open && (await ileRowerow()) === 2 && await ev(() => document.getElementById('tp-profil').open && document.getElementById('tp-profil').dataset.widokOkna === 'sprzet'), `${nazwa}: Esc zamyka samo pytanie, nic nie znika`);
-    await klik('.sp-a-usun'); await p.waitForTimeout(300); await p.mouse.click(4, 4); await p.waitForTimeout(300);
+    T(await ev((s) => document.activeElement === document.querySelector(s), USUN), `${nazwa}: po Esc (klawiatura) fokus wraca na „Usuń”`);
+    await klik(USUN); await p.waitForTimeout(300); await p.mouse.click(4, 4); await p.waitForTimeout(300);
     T(!(await pyt()).open && (await ileRowerow()) === 2, `${nazwa}: dotknięcie obok pytania = Nie`);
-    await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
+    await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
     a = await stanA();
     T(a.karty === 'trek*,+' && a.kropki === 'o*,+' && a.usun && (await toast()) === `Usunięto rower · ${SUP.nazwa}`, `${nazwa}: „Tak, usuń” — zostaje drugi rower, pasek „Cofnij” (${a.karty}; ${await toast()})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A po usunięciu`);
     await klik('.sp-toast button'); await p.waitForTimeout(350); a = await stanA();
     T(a.karty === 'superior*,trek,+' && (await toast()) === null, `${nazwa}: „Cofnij” przywraca rower na jego miejsce (${a.karty})`);
     // usunięty rower znika też z Części; „Cofnij” z Części przywraca go tam
-    await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(300);
+    await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(300);
     await klik('[data-zak="czesci"]'); await p.waitForTimeout(350);
     T(await ev(() => [...document.querySelectorAll('.sp-rowery [role=tab]')].map((x) => x.textContent).join('|')) === TRK.nazwa, `${nazwa}: usunięty rower znika z Części`);
     await klik('.sp-toast button'); await p.waitForTimeout(350);
     T(await ev(() => [...document.querySelectorAll('.sp-rowery [role=tab]')].map((x) => x.textContent + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|')) === `${SUP.nazwa}*|${TRK.nazwa}`, `${nazwa}: „Cofnij” w Częściach przywraca rower i jego zakładkę`);
     // oba rowery usunięte: samo okienko „Dodaj rower”, bez kropek i bez „Usuń”; Części puste, Wyposażenie bez zmian
     await klik('[data-zak="garaz"]'); await p.waitForTimeout(350);
-    for (let i = 0; i < 2; i++) { await klik('.sp-a-usun'); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350); }
+    for (let i = 0; i < 2; i++) { await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350); }
     a = await stanA();
     T(a.karty === '+*' && !a.kropkiWid && !a.usun, `${nazwa}: bez rowerów — samo okienko „Dodaj rower”, bez kropek i „Usuń” (${JSON.stringify(a)})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A bez rowerów`);

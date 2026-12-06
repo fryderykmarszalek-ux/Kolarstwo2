@@ -9,7 +9,7 @@ Do 5.12.2026 leżały tylko w pamięci jednej sesji czatu — przeniesione tu, �
 2. Z katalogu `testy/`: `node strefy-moc.js` itd. `JEDNO=1` = tylko pierwsze urządzenie,
    `U=adres` = inna kopia strony. Część sond czyta pliki CSS spod `/home/user/kolarstwo2/` — w innym
    miejscu poprawić ścieżkę.
-3. `wszystko.sh` puszcza całą regresję i przegląd 21 urządzeń (porównanie z `dane/urzadzenia-wzorzec.txt`).
+3. `wszystko.sh` puszcza całą regresję i przegląd 21 urządzeń (porównanie z `dane/urzadzenia-wzorzec.txt`). **Tylko przy zmianach wspólnych** (rama, `web.css`, reguły ogólne, czcionki) — przy zmianie jednej sekcji wystarczą jej sondy plus najechanie, „bez notatek” i kafle (CLAUDE.md §6a).
 4. Mutacje: `mutuj.sh <nazwa> <plik> <sed>` robi kopię strony z celowym błędem w `mut/<nazwa>/`
    (katalog `mut/` jest w .gitignore) — sonda MUSI ją złapać.
 

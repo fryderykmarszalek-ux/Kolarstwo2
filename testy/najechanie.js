@@ -83,7 +83,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   await sprawdz('.sp-zak [data-zak="czesci"]', 'sprzęt: zakładka B (nieaktywna)'); await sprawdz('.sp-zak [data-zak="wyposazenie"]', 'sprzęt: zakładka C (nieaktywna)');
   await sprawdz('.sp-a-strz.prawo', 'sprzęt A: strzałka karuzeli'); await sprawdz('.sp-a-kropki [data-i="1"]', 'sprzęt A: kropka karuzeli');
   await sprawdz('.sp-a-kropki [data-i="2"]', 'sprzęt A: kropka z plusem („Dodaj rower”)');
-  await sprawdz('.sp-a-usun', 'sprzęt A: Usuń rower');
+  await sprawdz('.sp-a-karta.aktywna .sp-a-usun', 'sprzęt A: Usuń rower');
   { // karta drugiego roweru wystaje zza krawędzi toru — kursor na widoczny kawałek (nad strzałką), bez przewijania toru
     const s = '.sp-a-karta:not(.aktywna)';
     const xy = await p.evaluate((s) => { document.querySelector('.tp-okno-tresc').scrollTop = 0;   // najechanie na kropkę przewinęło treść — karta była ponad widokiem
@@ -98,7 +98,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `sprzęt A: nieczynne „Dodaj rower” — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`);
     await p.click('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(500);
   }
-  await p.click('.sp-a-usun'); await p.waitForTimeout(200);
+  await p.click('.sp-a-karta.aktywna .sp-a-usun'); await p.waitForTimeout(200);
   await sprawdz('#tp-pyt-rower [data-odp="nie"]', 'pytanie o rower: Nie'); await sprawdz('#tp-pyt-rower [data-odp="tak"]', 'pytanie o rower: Tak, usuń');
   await p.click('#tp-pyt-rower [data-odp="nie"]'); await p.waitForTimeout(200);
   await p.click('.sp-zak [data-zak="czesci"]'); await p.waitForTimeout(300);

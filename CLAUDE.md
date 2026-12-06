@@ -379,16 +379,28 @@ i `wspolne/sprzet-widok.js` (widok).
   (złapane na zrzucie: fokus wracający na „Usuń rower” przewijał okno).
   Wąsko: przyciski dzielą szerokość według treści, pismo 13 px, a litery znikają przy kontenerze < 294 px
   (iPhone SE), żeby „Wyposażenie” mieściło się w całości. Zmierzone co 1 px od 320 do 1000.
-- **A · Garaż** — karuzela kart rowerów (ilustracja z geometrii, rodzaj, „Od lip 2026”, nazwa, pigułka stanu =
-  najgorsza część z liczbą, Dystans / Czas / Jazdy / Masa). Przewijanie palcem natywne (scroll-snap), strzałki tylko
-  przy kursorze (`any-hover`), kropki, ← → w torze.
+- **A · Garaż** — karuzela kart rowerów (ilustracja z geometrii, nazwa, pigułka stanu = najgorsza część z liczbą,
+  Dystans / Czas / Jazdy / Masa). Przewijanie palcem natywne (scroll-snap), strzałki tylko przy kursorze (`any-hover`),
+  kropki, ← → w torze.
+  - **Nagłówek karty (układ Fryderyka z 6.12.2026):** z lewej pigułka rodzaju („Szosa”, „Trenażer”), **pod nią data
+    „Od lip 2026”** wyrównana do pigułki; **w prawym górnym rogu „Usuń rower”** — w miejscu, gdzie była data.
+    Przycisk jest w KAŻDEJ karcie, ale działa tylko w aktywnej (`pointer-events: none` i `tabindex -1` na pozostałych).
+    Karta < 210 px treści (iPhone SE 1. gen.) skraca napis do „Usuń” (`aria-label` zostaje pełny) — pełny napis
+    nachodził na pigułkę rodzaju; zmierzone co 10 px od 320. Sonda pilnuje: przycisk przy prawej krawędzi i w rzędzie
+    rodzaju, ≥ 12 px od rodzaju i od daty, data pod rodzajem.
   - **Na końcu puste okienko z plusem „Dodaj rower” — NIECZYNNE** (decyzja Fryderyka: „narazie nieczynne, zaraz
     zajmiemy się funkcjonalnością”): `aria-disabled`, kursor „niedostępne”, dotknięcie nic nie robi, bez udawanej
-    reakcji na najechanie. Jego kropka ma plus zamiast kółka.
-  - **„Usuń rower” pod kartami** najpierw pyta (`<dialog id="tp-pyt-rower">`, wzór pytania o zdjęcie: „Usunąć rower?”,
+    reakcji na najechanie. Jego kropka ma plus zamiast kółka. Nie ma przycisku „Usuń”.
+  - **„Usuń rower” najpierw pyta** (`<dialog id="tp-pyt-rower">`, wzór pytania o zdjęcie: „Usunąć rower?”,
     nazwa roweru, Nie / Tak, usuń; Esc i dotknięcie obok = Nie). Po „Tak” pasek „Usunięto rower · <nazwa>” z „Cofnij”
-    (6 s), które wstawia rower z powrotem na jego miejsce. Przy okienku „Dodaj rower” przycisk jest schowany, ale
-    **zajmuje miejsce** (`visibility`) — nic nie skacze. Bez rowerów: samo okienko, bez kropek i bez „Usuń”.
+    (6 s), które wstawia rower z powrotem na jego miejsce. Bez rowerów: samo okienko, bez kropek i bez „Usuń”.
+  - **BŁĄD Z 6.12.2026: „Usuń rower” ZOSTAWAŁ CZERWONY PO „NIE”** (zgłoszenie Fryderyka, iPad). Dwie przyczyny naraz,
+    obie naprawione, **nie cofać**: (1) Safari zostawia `:hover` na elemencie po stuknięciu — przycisk dostaje klasę
+    `.cisza` przy `pointerdown`, reguła najechania to `:not(.cisza):hover`, a klasę zdejmuje dopiero PRAWDZIWY ruch
+    myszy nad przyciskiem przy zamkniętym pytaniu; (2) powrót fokusu na przycisk włączał czerwony `:focus-visible` —
+    teraz fokus wraca na przycisk tylko po odpowiedzi z KLAWIATURY, po palcu/myszy stoi na oknie profilu (bez obrysu).
+    Sonda wymusza `:hover` przez DevTools (`CSS.forcePseudoState`) i czyta kolor **po 300 ms** — przejście barwy trwa
+    0,15 s, a wcześniejszy odczyt widział stan wyjściowy i przepuszczał obie mutacje.
 - **B · Części** — zakładki rowerów (komponent `.tp-podzakladki` jak w Strefach; kropka stanu przy rowerze z problemem),
   pod spodem części: %, pasek, podpis („Zostało 1 994 km”, „Do 18 wrz 2027”), rozwinięcie ze szczegółami i
   „Wymieniono” / „Cofnij”. **Wybrany rower jest wspólny dla A i B.** Bez rowerów: „—” i „Brak rowerów”.
@@ -436,6 +448,10 @@ i `wspolne/sprzet-widok.js` (widok).
   Wynik: **6271 kontroli, 0 błędów**. Do tego Sprzęt w strażniku „bez notatek” (4535 z 4535; dwie wstawione notatki
   złapane), w sondzie najechania (137 z 137; wyłączone reguły najechania „Usuń rower” i zakładek złapane) i w sondzie
   kafli (2254 z 2254). Pełna regresja 5.12: 25 sond bez błędu, przegląd 21 urządzeń identyczny.
+  **6.12 (nowy nagłówek karty + błąd czerwonego „Usuń”):** Sprzęt 7414 z 7414, najechanie 137, „bez notatek” 4554,
+  kafle 2254; **7 mutacji złapanych** (bez `.cisza`, reguła bez `:not(.cisza)`, fokus zawsze na przycisk, klasa nigdy
+  niezdejmowana, data z powrotem w rzędzie, „Usuń” klikalne na nieaktywnej karcie, brak skrótu na SE). Pełnej regresji
+  nie puszczano — zasada niżej.
 
 ### ~~Lista sekcji w oknie profilu~~ (12.11.2026, szkic Fryderyka — zastąpiona kaflami 5.12.2026; zasada widoku sekcji obowiązuje dalej)
 
@@ -793,6 +809,18 @@ do 5.12 żyły tylko w pamięci starej sesji.
   zmieniło** — decyzja Fryderyka: najpierw zebrać dane, AI na koniec.
 - **AI** — propozycja z 11.11.2026, jeszcze nie decyzja: Cloudflare Worker + Claude
   przez API, „kod liczy, model interpretuje”. Fryderyk: „AI dodamy na koniec”.
+
+## 6a. SPRAWDZANIE PROPORCJONALNE DO ZMIANY (6.12.2026)
+
+Fryderyk zapytał, czemu każda poprawka trwa dziś tak długo, choć miesiąc temu szło gładko. Powód: protokół
+sprawdzania urósł do 25 sond, przemiatania szerokości co 10 px, mutacji i pełnej regresji (~30 min) — puszczanej
+przy KAŻDEJ zmianie, nawet jednego przycisku. Od 6.12:
+- **zmiana w jednej sekcji** → sonda tej sekcji (urządzenia + szerokości) + sondy, które jej dotykają
+  (najechanie, „bez notatek”, kafle), + mutacje TYLKO dla nowych kontroli;
+- **pełna regresja `wszystko.sh`** → tylko przy zmianie wspólnej: ramy strony, `web.css`, reguł ogólnych w
+  `style.css`, czcionek, `app.js` poza rejestrem jednej sekcji — i przed większym wydaniem;
+- mutacje dalej obowiązkowe dla każdej NOWEJ kontroli (6.12 dwie z siedmiu przeszły przy pierwszej wersji sondy —
+  bez mutacji nikt by nie wiedział, że kontrola jest ślepa).
 
 ## 7. Praca między urządzeniami — lekcja z 11.11.2026
 

@@ -1,5 +1,6 @@
 /* Sprzęt — widok sekcji w oknie profilu. 5.12.2026 Fryderyk wybrał propozycję A „Garaż” i podzielił ją na trzy zakładki:
- *   A Garaż       — karuzela rowerów, na końcu puste okienko „Dodaj rower” (na razie nieczynne); pod spodem „Usuń rower”
+ *   A Garaż       — karuzela rowerów, na końcu puste okienko „Dodaj rower” (na razie nieczynne); „Usuń rower” w prawym
+ *                   górnym rogu karty, data „Od …” pod rodzajem roweru (układ Fryderyka z 6.12.2026)
  *   B Części      — części wybranego roweru (zakładki rowerów): zużycie, szczegóły, „Wymieniono” / „Cofnij”
  *   C Wyposażenie — trenażer (kalibracja), kask. Licznik i pas tętna NIE tutaj — przyszła sekcja „Connectors”
  * Wybrany rower jest wspólny dla A i B. Zakładki: dotknięcie, ← → w pasku zakładek, a z klawiatury fizycznej litery
@@ -112,7 +113,10 @@
     const rd = S.RODZAJE[r.rodzaj], rys = h('div', { class: 'sp-a-rys', 'aria-hidden': 'true' }), s = stanRoweru(r);
     rys.innerHTML = S.svg(r).svg;
     return h('article', { class: 'sp-a-karta', 'data-rower': r.id, style: `--k:${rd.kolor};--k-tlo:${rd.tlo}`, 'aria-label': r.nazwa },
-      h('div', { class: 'sp-a-karta-g' }, h('span', { class: 'sp-typ' }, ik(rd.ikona, 'bold'), h('span', { text: rd.nazwa })), h('span', { class: 'sp-a-od', text: `Od ${S.miesRok(r.od)}` })),
+      // góra karty: po lewej rodzaj i pod nim „Od …”, po prawej „Usuń rower” (czynny tylko na aktywnej karcie)
+      h('div', { class: 'sp-a-karta-g' },
+        h('div', { class: 'sp-a-kto' }, h('span', { class: 'sp-typ' }, ik(rd.ikona, 'bold'), h('span', { text: rd.nazwa })), h('span', { class: 'sp-a-od', text: `Od ${S.miesRok(r.od)}` })),
+        h('button', { class: 'sp-a-usun', type: 'button', tabindex: '-1', 'aria-label': 'Usuń rower' }, ik('trash', 'bold'), h('span', {}, 'Usuń', h('span', { class: 'sp-a-usun-r', text: ' rower' })))),
       rys,
       // nazwa i stan części: w jednym rzędzie, a na wąskiej karcie stan schodzi pod nazwę
       h('div', { class: 'sp-a-tytul' }, h('h3', { class: 'sp-a-nazwa', text: r.nazwa }), h('span', { class: 'sp-a-stan' }, pigStan(s.stan, s.tekst))),
@@ -134,8 +138,7 @@
     const prawo = h('button', { class: 'sp-a-strz prawo', type: 'button', 'aria-label': 'Następny' }, ik('caret-right', 'bold'));
     const kropki = h('div', { class: 'sp-a-kropki', role: 'group', 'aria-label': 'Wybór roweru', hidden: karty.length < 2 },
       karty.map((x, i) => h('button', { type: 'button', class: i === n ? 'plus' : null, 'aria-label': i < n ? R[i].nazwa : 'Dodaj rower', 'data-i': i }, i === n ? ik('plus', 'bold') : null)));
-    const usun = h('button', { class: 'sp-a-usun', type: 'button' }, ik('trash'), h('span', { text: 'Usuń rower' }));
-    k.append(h('div', { class: 'sp-a-karuzela' }, tor, lewo, prawo), kropki, h('div', { class: 'sp-a-akcje' }, usun));
+    k.append(h('div', { class: 'sp-a-karuzela' }, tor, lewo, prawo), kropki);
 
     let miejsce = n ? Math.min(rower, n - 1) : 0;          // miejsce w karuzeli; przy zerze rowerów — samo okienko „Dodaj rower”
     const cel = (i) => { const c = karty[i]; return Math.max(0, Math.min(tor.scrollWidth - tor.clientWidth, c.offsetLeft - parseFloat(getComputedStyle(tor).paddingLeft))); };
@@ -158,7 +161,7 @@
       [...kropki.children].forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
       karty.forEach((x, j) => x.classList.toggle('aktywna', j === i));
       lewo.disabled = i === 0; prawo.disabled = i === karty.length - 1;
-      usun.classList.toggle('ukryty', i >= n);             // przy okienku „Dodaj rower” nie ma czego usuwać; miejsce zostaje — nic nie skacze
+      karty.forEach((x, j) => { const u = x.querySelector('.sp-a-usun'); if (u) u.tabIndex = j === i ? 0 : -1; });   // Tab tylko do aktywnej karty
     }
     let rafId = 0;
     tor.addEventListener('scroll', () => {
@@ -186,7 +189,15 @@
     kropki.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) idz(+b.dataset.i); });
     tor.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); idz(miejsce + (e.key === 'ArrowRight' ? 1 : -1)); } });
     karty.forEach((x, i) => x.addEventListener('click', () => { if (i !== miejsce) idz(i); }));   // aktywne okienko „Dodaj rower” — nic (nieczynne)
-    usun.addEventListener('click', () => { if (miejsce < n) zapytajOUsuniecie(miejsce, usun); });
+    karty.forEach((x, i) => {
+      const u = x.querySelector('.sp-a-usun'); if (!u) return;
+      u.addEventListener('click', () => { if (i === miejsce) zapytajOUsuniecie(i, u); });
+      // Safari (iPad) zostawia :hover na stukniętym przycisku, a po zamknięciu okienka nie przelicza go, póki kursor stoi —
+      // przycisk świecił na czerwono „jakby był pod kursorem” (zgłoszenie Fryderyka, 6.12.2026). Klasa .cisza wyłącza
+      // wygląd najechania od kliknięcia do pierwszego PRAWDZIWEGO ruchu kursora nad przyciskiem (dotyk się nie liczy)
+      u.addEventListener('pointerdown', () => u.classList.add('cisza'));
+      u.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !pytOtwarte()) u.classList.remove('cisza'); });
+    });
 
     odswiez = przerysuj;
     ustaw(miejsce);
@@ -196,30 +207,38 @@
   // „Usuń rower” najpierw pyta — to samo okienko co przy zdjęciu profilowym (Nie / Tak, usuń; Esc i dotknięcie obok = Nie).
   // Tak = rower znika z kopii roboczej, a pasek „Cofnij” przez 6 s pozwala go przywrócić
   const pyt = () => document.getElementById('tp-pyt-rower');
-  let pytI = -1, pytPrzycisk = null;
+  const pytOtwarte = () => { const d = pyt(); return !!(d && d.open); };
+  let pytI = -1, pytPrzycisk = null, pytKlawiatura = false;
   function zapytajOUsuniecie(i, przycisk) {
     const d = pyt();
     if (!d || !d.showModal) { usunRower(i); return; }
-    pytI = i; pytPrzycisk = przycisk;
+    pytI = i; pytPrzycisk = przycisk; pytKlawiatura = false;
     d.querySelector('.tp-pyt-co').textContent = dane.rowery[i].nazwa;
     d.returnValue = ''; d.showModal(); d.focus();          // fokus na samym okienku — bez obwódki na „Nie”
   }
   function usunRower(i) {
     const r = dane.rowery[i]; if (!r) return;
     zmiana(`Usunięto rower · ${r.nazwa}`, () => { dane.rowery.splice(i, 1); rower = Math.max(0, Math.min(i, dane.rowery.length - 1)); });
-    const u = tresc.querySelector('.sp-a-usun:not(.ukryty)');
+    const u = tresc.querySelector('.sp-a-karta.aktywna .sp-a-usun');
     (u || tresc.querySelector('.sp-a-tor')).focus({ preventScroll: true });
   }
   (function podepnijPytanie() {
     const d = pyt(); if (!d) return;
     d.querySelectorAll('[data-odp]').forEach((b) => b.addEventListener('click', () => d.close(b.dataset.odp)));
+    // odpowiedź z klawiatury (Esc, Enter, spacja) oddaje fokus „Usuń rower” — z widoczną obwódką, bo tak ma być przy
+    // klawiaturze; odpowiedź palcem albo kursorem odkłada fokus na samo okno profilu, bez obwódki i bez czerwieni
+    d.addEventListener('keydown', () => { pytKlawiatura = true; });
+    d.addEventListener('pointerdown', () => { pytKlawiatura = false; });
     d.addEventListener('click', (e) => {
       const r = d.getBoundingClientRect();
       if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close('nie');
     });
     d.addEventListener('close', () => {
       if (d.returnValue === 'tak' && pytI >= 0) usunRower(pytI);
-      else if (pytPrzycisk && pytPrzycisk.isConnected) pytPrzycisk.focus();
+      else if (pytPrzycisk && pytPrzycisk.isConnected) {
+        if (pytKlawiatura) pytPrzycisk.focus();
+        else { const o = pytPrzycisk.closest('dialog'); if (o) o.focus({ preventScroll: true }); }
+      }
       pytI = -1; pytPrzycisk = null;
     });
   })();

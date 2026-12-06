@@ -983,10 +983,11 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .sp-a-karta:last-child { scroll-snap-align: end; }
 .sp-a-karta:not(.aktywna) { opacity: .5; transform: scale(.965); cursor: pointer; }
 @media (any-hover: hover) { .sp-a-karta:not(.aktywna):hover { opacity: .78; } }
-.sp-a-karta-g { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sp-a-karta-g { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sp-a-kto { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .sp-typ { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 999px; background: rgba(255, 255, 255, .9); box-shadow: 0 1px 2px rgba(18, 24, 38, .06); font: 700 12.5px/1 var(--s-f); color: var(--s-tekst); }
 .sp-typ i { font-size: 15px; color: var(--k); }
-.sp-a-od { font: 600 12.5px/1 var(--s-f); color: var(--s-tekst-2); white-space: nowrap; }
+.sp-a-od { padding-left: 3px; font: 600 12.5px/1 var(--s-f); color: var(--s-tekst-2); white-space: nowrap; }
 .sp-a-tytul { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 6px; }
 .sp-a-stan { display: flex; min-width: 0; }
 .sp-a-rys { height: clamp(112px, 27cqw, 168px); margin: 8px -6px 0; }
@@ -1028,13 +1029,16 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
   border-radius: 20px; font: 700 15px/1.2 var(--s-f); color: var(--s-tekst-3); cursor: inherit; -webkit-tap-highlight-color: transparent; }
 .sp-a-nowy.aktywna .sp-a-dodaj { cursor: not-allowed; }
 .sp-a-plus { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--s-karta-2); color: #A3ADBD; font-size: 28px; }
-/* „Usuń rower” — szary napis jak „Usuń profilowe”, czerwienieje po najechaniu; przy okienku „Dodaj rower” niewidoczny, ale miejsce zostaje */
-.sp-a-akcje { display: flex; justify-content: center; margin-top: 14px; }
-.sp-a-usun { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px;
-  font: 700 13.5px/1 var(--s-f); color: var(--s-tekst-2); transition: color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
-.sp-a-usun i { font-size: 16px; }
-.sp-a-usun.ukryty { visibility: hidden; }
-@media (any-hover: hover) { .sp-a-usun:hover { color: #C2363A; background: #FDF0F0; } }
+/* „Usuń rower” — w prawym górnym rogu karty, ta sama biała pigułka co rodzaj roweru po lewej (symetria góry karty);
+   szary napis, czerwienieje po najechaniu. Na nieaktywnej karcie nieczynny: dotknięcie idzie do karty (przewija do niej).
+   .cisza — wygląd najechania wyłączony od kliknięcia do prawdziwego ruchu kursora (Safari zostawiał czerwień po „Nie”) */
+.sp-a-usun { all: unset; box-sizing: border-box; flex: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, .9); box-shadow: 0 1px 2px rgba(18, 24, 38, .06); font: 700 12.5px/1 var(--s-f); color: var(--s-tekst-2);
+  transition: color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+.sp-a-usun i { font-size: 15px; }
+@container (max-width: 209px) { .sp-a-usun-r { display: none; } }   /* iPhone SE 1. gen.: pełny napis dotykał pigułki rodzaju */
+.sp-a-karta:not(.aktywna) .sp-a-usun { pointer-events: none; }
+@media (any-hover: hover) { .sp-a-usun:not(.cisza):hover { color: #C2363A; background: #FDF0F0; } }
 .sp-a-usun:active { color: #C2363A; background: #FBE4E4; }
 .sp-a-usun:focus { outline: none; }
 .sp-a-usun:focus-visible { color: #C2363A; background: #FDF0F0; box-shadow: 0 0 0 2px #E7A9AB; }

@@ -68,7 +68,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     // Sprzęt — A Garaż · B Części · C Wyposażenie (5.12.2026)
     await klik('[data-akcja="anuluj"]'); await klik('[data-sekcja="sprzet"]'); await sprawdz('sprzęt — A');
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
-    await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');
+    await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');
     await klik('#tp-pyt-rower [data-odp="tak"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
     await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B');
     await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await sprawdz('sprzęt — B, rozwinięty wiersz');
@@ -76,7 +76,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await klik('.sp-rowery [data-i="1"]'); await sprawdz('sprzęt — B, rower 2');
     await klik('.sp-zak [data-zak="wyposazenie"]'); await sprawdz('sprzęt — C');
     await klik('.sp-tresc .sp-wiersz[data-cz="k-wym"]'); await sprawdz('sprzęt — C, rozwinięty wiersz');
-    await klik('.sp-zak [data-zak="garaz"]'); for (let i = 0; i < 2; i++) { await klik('.sp-a-usun'); await klik('#tp-pyt-rower [data-odp="tak"]'); }
+    await klik('.sp-zak [data-zak="garaz"]'); for (let i = 0; i < 2; i++) { await klik('.sp-a-karta.aktywna .sp-a-usun'); await klik('#tp-pyt-rower [data-odp="tak"]'); }
     await sprawdz('sprzęt — A bez rowerów'); await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B bez rowerów');
     await c.close(); }
   await b.close(); console.log(`\n${ok} OK, ${zle} źle`); })();
