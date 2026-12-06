@@ -111,8 +111,18 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   await p.click('.rk-zak [data-zak="kolor"]'); await p.waitForTimeout(250);
   await sprawdz('.rk-tryb [aria-checked="false"]', 'kreator: Wzór'); await sprawdz('.rk-barwa[aria-checked="false"]:not(.rk-wlasna)', 'kreator: barwa z palety');
   await sprawdz('.rk-wlasna', 'kreator: własny kolor'); await sprawdz('.rk-wyk [aria-checked="false"]', 'kreator: wykończenie');
-  await p.click('.rk-tryb [data-w="wzor"]'); await p.waitForTimeout(250);
+  // 0,9 s po kliknięciu: straż przewijania kreatora cofa przez 0,8 s każde przewinięcie bez palca i kółka — także to,
+  // którym Playwright podsuwa element pod kursor
+  await p.click('.rk-tryb [data-w="wzor"]'); await p.waitForTimeout(900);
   await sprawdz('.rk-siatka.wzory [aria-checked="false"]', 'kreator: wzór'); await sprawdz('.rk-sloty [aria-checked="false"]', 'kreator: część wzoru');
+  await p.click('.rk-sloty .rk-slot-napis'); await p.waitForTimeout(900); await sprawdz('.rk-paleta [data-w="brak"]', 'kreator: napis Brak');
+  // okienko zapisu: „Nie” szare, „Tak, zapisz” niebieskie — także pod kursorem (reguła szarego najechania w okienku go nie łapie)
+  await p.click('[type=submit]'); await p.waitForTimeout(250);
+  await sprawdz('#tp-pyt-wyglad [data-odp="nie"]', 'okienko zapisu: Nie'); await sprawdz('#tp-pyt-wyglad [data-odp="tak"]', 'okienko zapisu: Tak, zapisz');
+  { await p.hover('#tp-pyt-wyglad [data-odp="tak"]'); await p.waitForTimeout(220);
+    const t = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#tp-pyt-wyglad [data-odp="tak"]')); return [c.backgroundColor, c.color].join(' / '); });
+    T(t === 'rgb(34, 89, 200) / rgb(255, 255, 255)', `okienko zapisu: „Tak, zapisz” pod kursorem zostaje niebieskie (${t})`); }
+  await p.click('#tp-pyt-wyglad [data-odp="nie"]'); await p.waitForTimeout(200);
   await p.click('[data-akcja="anuluj"]'); await p.waitForTimeout(300);
   await p.click('.sp-a-karta.aktywna .sp-a-usun'); await p.waitForTimeout(200);
   await sprawdz('#tp-pyt-rower [data-odp="nie"]', 'pytanie o rower: Nie'); await sprawdz('#tp-pyt-rower [data-odp="tak"]', 'pytanie o rower: Tak, usuń');

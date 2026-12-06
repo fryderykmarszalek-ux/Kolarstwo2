@@ -299,6 +299,10 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .tp-okno:not([data-widok-okna="profil"]) .tp-okno-st { display: flex; }
 .tp-okno-uwaga { margin-right: auto; font: 600 12.5px/1.3 var(--s-f); color: #B4232A; }
 .tp-okno.bez-zapisu .tp-okno-uwaga::after { content: 'Nie udało się zapisać na stałe'; }   /* jedyny komunikat stopki: błąd zapisu */
+/* kreator roweru: wybory to szkic, dopóki „Zapisz” i „Tak, zapisz” — stopka mówi to wprost (prośba Fryderyka, 6.12.2026) */
+.tp-okno-szkic { display: none; align-items: center; gap: 7px; margin-right: auto; font: 700 13px/1.25 var(--s-f); color: #8A4B00; }
+.tp-okno-szkic i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #E39B12; box-shadow: 0 0 0 3px #FFF1D6; }
+.tp-okno.szkic[data-widok-okna="rower"] .tp-okno-szkic { display: inline-flex; }
 .tp-przycisk { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 12px;
   font: 700 14px/1 var(--s-f); color: var(--s-tekst-2); transition: background .15s, box-shadow .15s, opacity .15s; -webkit-tap-highlight-color: transparent; }
 @media (any-hover: hover) { .tp-przycisk:not(.glowny):hover { background: var(--tp-szary-1); color: var(--s-tekst); } }
@@ -314,7 +318,7 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
   .tp-awatar-duzy { width: 64px; height: 64px; font-size: 22px; }
 }
 @media (max-width: 520px) {
-  .tp-okno-uwaga { flex-basis: 100%; }
+  .tp-okno-uwaga, .tp-okno-szkic { flex-basis: 100%; }
   .tp-okno:not(.bez-zapisu) .tp-okno-uwaga { display: none; }
   .tp-przycisk { flex: 1; }
   .tp-okno-awatar { display: none; }      /* wąsko w EDYCJI awatar jest duży w treści; w profilu wraca niżej (44 px) */
@@ -443,6 +447,22 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .tp-pyt-st .tp-przycisk.groz { background: #D93A3F; color: #fff; }
 @media (any-hover: hover) { .tp-pyt-st .tp-przycisk.groz:hover { background: #BF2F34; color: #fff; box-shadow: 0 8px 18px -6px rgba(217, 58, 63, .7); } }
 .tp-pyt-st .tp-przycisk.groz:active { background: #B02A2F; }
+/* „Zapisać nowy wygląd?” — przed i po obok siebie, ostrzeżenie o utracie poprzedniego wyglądu (6.12.2026) */
+.tp-pyt-wyglad { width: min(420px, calc(100vw - 32px)); padding: 24px 20px 20px; }
+.tp-pw-para { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; margin-top: 18px; }
+.tp-pw-para figure { min-width: 0; margin: 0; }
+.tp-pw-rys { padding: 8px 4px 4px; border-radius: 14px; background: var(--s-karta-2); }
+.tp-pw-rys[data-pw="nowy"] { background: var(--s-karta); box-shadow: inset 0 0 0 2px var(--s-akcent); }
+.tp-pw-rys svg { display: block; width: 100%; height: auto; }
+.tp-pw-para figcaption { min-width: 0; margin-top: 8px; }
+.tp-pw-para figcaption b { display: block; font: 700 10.5px/1.2 var(--s-f); letter-spacing: .08em; text-transform: uppercase; color: var(--s-tekst-2); }
+.tp-pw-para figcaption span { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.25 var(--s-f); color: var(--s-tekst); }
+.tp-pw-strz { align-self: center; margin-top: -30px; font-size: 18px; color: var(--s-tekst-2); }
+.tp-pw-ost { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 16px; padding: 9px 12px; border-radius: 11px; background: #FFF4E0; color: #8A4B00; font: 700 13.5px/1.3 var(--s-f); }
+.tp-pw-ost i { flex: none; font-size: 17px; color: #B86E00; }
+.tp-pyt-st .tp-przycisk.glowny { background: var(--s-akcent); color: #fff; }
+@media (any-hover: hover) { .tp-pyt-st .tp-przycisk.glowny:hover { background: #2259C8; color: #fff; } }
+.tp-pyt-st .tp-przycisk.glowny:active { background: #2258C4; }
 @media (prefers-reduced-motion: reduce) { .tp-pyt[open], .tp-pyt::backdrop { animation: none; } }
 /* Układ siatką: szeroko „imię | Edit” i pod spodem płeć; wąsko (≤ 480 px) imię, płeć, a „Edit” linię niżej.
    Pierwsza wersja (flex) ściskała imię do „Frydery / k” na iPhonie SE, a z zawijaniem „Edit” wchodził między imię i płeć. */
@@ -1216,12 +1236,18 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .rk-wlasna[aria-checked="true"] { background: var(--b); }
 .rk-wlasna i { opacity: 1; transform: none; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 .rk-wlasna input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+/* napis: „Auto” (barwa z kontrastu z lakierem) i „Brak” — ikona zawsze widoczna, bo kafelek nie ma barwy */
+.rk-spec { background: var(--s-karta-2); box-shadow: inset 0 0 0 1.5px var(--s-linia-2); }
+.rk-spec i { opacity: 1; transform: none; font-size: 19px; color: var(--s-tekst-2); }
+.rk-spec[aria-checked="true"] { background: var(--s-karta); }
+.rk-spec[aria-checked="true"] i { color: var(--s-akcent); }
 
 /* części wzoru: pigułki z kółkiem barwy */
 .rk-sloty { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .rk-sloty button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: var(--s-karta-2);
   border: 1.5px solid transparent; font: 700 13.5px/1 var(--s-f); color: var(--s-tekst-2); transition: background .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
 .rk-slot-kolko { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(18, 24, 38, .15); }
+.rk-slot-kolko.brak { background: linear-gradient(135deg, transparent calc(50% - 1.5px), #C2363A calc(50% - 1.5px), #C2363A calc(50% + 1.5px), transparent calc(50% + 1.5px)), var(--s-karta); }
 .rk-sloty button[aria-checked="true"] { background: var(--s-karta); border-color: var(--s-akcent); color: var(--s-tekst); }
 @media (any-hover: hover) { .rk-sloty button[aria-checked="false"]:hover { background: var(--tp-szary-1); color: var(--s-tekst); } }
 .rk-sloty button:focus { outline: none; }

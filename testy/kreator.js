@@ -1,14 +1,21 @@
 // Sonda: kreator roweru „Dostosuj rower” (6.12.2026, projekt docs/kreator-roweru.md). U=adres, JEDNO=1 (tylko iPad kursorem),
-// URZ=SE (urządzenia z tym w nazwie), BEZ_MIARY=1 (bez przeglądu szerokości).
+// URZ=SE (urządzenia z tym w nazwie), BEZ_MIARY=1 (bez przeglądu szerokości), KAT=katalog źródeł dla kontroli w Node.
 // Sprawdza: wejście z rysunku na aktywnej karcie (trenażer i „Dodaj rower” nieczynne), widok-dziecko Sprzętu (tytuł, „Zapisz”
 // wyłączone bez zmian i znów wyłączone po powrocie do stanu wyjściowego, ‹ / Anuluj / Esc wracają do Garażu bez zapisu),
 // podział Szosa · Trenażer, 10 ram i 10 kół z danych, pigułki podsumowania (przełączają zakładkę), kolor jednolity i wzory
 // z częściami, pamięć barw wzoru i barwy jednolitej, wykończenie, nazwę (licznik, 30 znaków, błąd po wyjściu z pola i znika na
 // żywo, „Zapisz” z błędem nie zapisuje), nazwę na rurze dolnej, Losuj (nazwa zostaje), klawiaturę (strzałki w siatce i zakładkach),
 // zapis do k2.rowery, Garaż i zakładki B po zapisie, przeładowanie, zepsuty zapis.
-// Przegląd szerokości 320–1400 przy wysokości 820 i 568, trzy zakładki: nic poza oknem, żaden tekst nie ucięty.
+// Od 6.12.2026 (druga runda): dwie czasówki z kokpitem TT (kokpit żadnej ramy nie wchodzi w przednią oponę — liczone
+// w Node), napis na ramie (pigułka „Napis”: Auto, Brak, barwa; zapis i zepsuty zapis), odświeżanie panelu w miejscu
+// (paleta nie jest przebudowywana), straż przewijania z emulacją skoku Safari (skok w trakcie kliknięcia i po nim — wraca;
+// kółko myszy i pigułka podsumowania przewijają normalnie), znacznik „Niezapisane zmiany” w stopce oraz okienko
+// „Zapisać nowy wygląd?” (Teraz → Nowy, ostrzeżenie; Nie, Esc i dotknięcie obok zostawiają szkic, Tak zapisuje).
+// Przegląd szerokości 320–1400 przy wysokości 820 i 568, trzy zakładki i pigułka „Napis”: nic poza oknem, żaden tekst
+// nie ucięty; okienko zapisu mieści się w oknie przeglądarki.
 const { chromium, devices } = require('playwright');
-const S = require('/home/user/kolarstwo2/wspolne/sprzet.js'); require('/home/user/kolarstwo2/wspolne/rower-wyglad.js');
+const KAT = process.env.KAT || '/home/user/kolarstwo2';     // katalog źródeł do kontroli w Node (mutacje: testy/mut/<nazwa>)
+const S = require(`${KAT}/wspolne/sprzet.js`); require(`${KAT}/wspolne/rower-wyglad.js`);
 const U = process.env.U || 'http://127.0.0.1:8702/';
 let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.log('  ✗ ' + o); } };
 
@@ -16,6 +23,26 @@ const SUP = S.PRZYKLAD.rowery[0], W0 = S.wygladRoweru(SUP);
 const RAMA2 = S.RAMY.find((r) => r.id !== W0.rama), KOLA2 = S.KOLA.find((k) => k.id !== W0.kola);
 const BARWA = S.PALETA.find((b) => !W0.kolor.barwy.includes(b.hex) && b.nazwa !== 'Czerwień'), BARWA2 = S.PALETA.find((b) => b.hex !== BARWA.hex && !W0.kolor.barwy.includes(b.hex));
 const WZ = S.WZORY.find((w) => w.czesci.length === 2), WZ3 = S.WZORY.find((w) => w.czesci.length === 3);
+const AUTO = S.jasnosc(BARWA.hex) > 0.42 ? '#121826' : '#FFFFFF';     // napis „auto” na ramie w barwie BARWA
+
+// ── kokpit żadnej ramy nie wchodzi w przednią oponę (Pościg z baranem na kole 650c wchodził — zgłoszenie z 6.12.2026) ──
+(() => {
+  const u = SUP.ustawienie, kol = [];
+  S.RAMY.forEach((rm) => {
+    const P = S.geometriaRamy(rm, u).P, B = P.kier, A = (dx, dy) => [B[0] + dx, B[1] + dy];
+    const punkty = rm.styl.kokpit ? [A(-18, 0), A(58, 0), A(114, -32), A(122, -64), P.ext0, P.ext1, P.ext2, P.pad]
+      : [A(42, 0), A(88, -58), A(86, -98), A(62, -124), A(22, -122), A(-14, -114), A(98, 18), A(92, -8), A(78, -112)];
+    const min = Math.min(...punkty.map((q) => Math.hypot(q[0] - P.przod[0], q[1] - P.przod[1]) - P.RP));
+    if (min < 5) kol.push(`${rm.id} ${min.toFixed(1)} mm`);
+  });
+  T(!kol.length, `kokpit w przedniej oponie (odstęp < 5 mm): ${kol.join(', ')}`);
+  const tt = S.RAMY.filter((r) => r.styl.kokpit).map((r) => `${r.id}/${r.cecha}`).join(',');
+  T(tt === 'poscig/Czasówka,klinga/Triathlon' && !S.RAMY.some((r) => r.id === 'kratownica'), `dwie czasówki zamiast Kratownicy (${tt})`);
+  const r = { ...SUP, wyglad: { rama: 'poscig' } }, svg = S.rysuj(r, { id: 't' }).svg;
+  T(svg.includes('rk-kokpit-tt') && !S.rysuj({ ...SUP, wyglad: { rama: 'strzala' } }, { id: 't' }).svg.includes('rk-kokpit-tt'), 'kokpit TT tylko na czasówkach');
+  const n = (x) => S.normujWyglad({ napis: x }, SUP).napis;
+  T(n(undefined) === 'auto' && n('brak') === 'brak' && n('#ffd21f') === '#FFD21F' && n('zly') === 'auto' && n(7) === 'auto', 'napis w zapisie: auto, brak, barwa, zepsuty → auto');
+})();
 
 const URZ_ALL = [['iPad 1180 (kursor)', { viewport: { width: 1180, height: 820 } }], ['iPad 1180 (dotyk)', { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } }],
   ['iPhone 15 Pro', devices['iPhone 15 Pro']], ['iPhone SE', devices['iPhone SE']]];
@@ -28,7 +55,11 @@ const STAN = () => {
     widok: q('#tp-profil').dataset.widokOkna, otwarte: q('#tp-profil').open, tytul: q('#tp-tyt-widoku').textContent,
     zapiszOff: q('[type=submit]').disabled, form: q('[type=submit]').getAttribute('form'),
     nazwa: n && n.value, licznik: q('.rk-licznik') && q('.rk-licznik').textContent, blad: q('.rk-blad') && q('.rk-blad').textContent, zly: n && n.getAttribute('aria-invalid'),
-    napis: napis ? napis.textContent : null,
+    napis: napis ? napis.textContent : null, napisBarwa: napis ? napis.getAttribute('fill') : null,
+    nagl: (document.querySelectorAll('.rk-nagl')[document.querySelector('.rk-siatka.wzory') ? 1 : 0] || {}).textContent,
+    szkic: getComputedStyle(q('.tp-okno-szkic')).display !== 'none',
+    pw: q('#tp-pyt-wyglad').open, pwTekst: q('#tp-pyt-wyglad .tp-pw-ost').textContent, pwRys: qa('#tp-pyt-wyglad .tp-pw-rys svg').length,
+    pwNazwy: qa('#tp-pyt-wyglad [data-pw-n]').map((e) => e.textContent).join(' → '),
     rodzaj: zazn('.rk-rodzaj'), trenazer: q('.rk-rodzaj [data-w="trenazer"]') && q('.rk-rodzaj [data-w="trenazer"]').getAttribute('aria-disabled'),
     zak: (qa('.rk-zak [role=tab]').find((b) => b.getAttribute('aria-selected') === 'true') || {}).dataset?.zak,
     panel: q('#rk-panel') && q('#rk-panel').getAttribute('aria-labelledby'),
@@ -144,18 +175,43 @@ const UKLAD = () => {
     T(tlo === BARWA.hex, `${nazwa}: tło sceny w barwie ramy (${tlo})`);
     const lak = await ev(() => document.querySelector('.rk-rys svg').innerHTML);
     T(lak.includes(BARWA.hex), `${nazwa}: rysunek w nowej barwie`);
+    T(s.sloty.length === 2 && s.sloty[0].startsWith('Rama:true') && s.sloty[1].startsWith('Napis:false') && s.nagl === `KoloryRama · ${BARWA.nazwa}`, `${nazwa}: Jednolity — pigułki Rama i Napis, nagłówek (${s.sloty.map((x) => x.split(':')[0]).join(', ')}; ${s.nagl})`);
+    // odświeżanie w miejscu: dotknięcie barwy nie przebudowuje palety (ten sam węzeł, ten sam przycisk)
+    await ev(() => { window.__pal = document.querySelector('.rk-paleta'); window.__btn = document.querySelector('.rk-paleta [data-w]'); });
+    await klik(`.rk-paleta [data-w="${BARWA2.hex}"]`); await klik(`.rk-paleta [data-w="${BARWA.hex}"]`);
+    T(await ev(() => window.__pal === document.querySelector('.rk-paleta') && window.__btn.isConnected), `${nazwa}: barwa zmienia się bez przebudowy palety`);
     await klik('.rk-wyk [data-w="mat"]'); T((await st()).wyk === 'mat', `${nazwa}: wykończenie Mat`);
+    await klik('.rk-wyk [data-w="polysk"]'); await klik('.rk-wyk [data-w="mat"]'); s = await st();
+    T(s.wyk === 'mat' && await ev(() => window.__pal === document.querySelector('.rk-paleta')), `${nazwa}: wykończenie tam i z powrotem w miejscu (${s.wyk})`);
+
+    // napis: pigułka „Napis” — Auto i Brak na początku palety, barwa, powrót do Auto
+    await klik('.rk-sloty .rk-slot-napis'); s = await st();
+    T(s.paleta === S.PALETA.length + 3 && s.barwa === 'auto' && s.nagl === 'KoloryNapis · Auto' && s.napisBarwa === AUTO, `${nazwa}: pigułka Napis — ${s.paleta} pól (Auto, Brak, 20, własny), wybrane ${s.barwa} (${s.nagl}, napis ${s.napisBarwa})`);
+    await klik('.rk-paleta [data-w="brak"]'); s = await st();
+    const brakKolko = await ev(() => document.querySelector('.rk-slot-napis .rk-slot-kolko').classList.contains('brak'));
+    T(s.napis === null && s.barwa === 'brak' && s.nagl === 'KoloryNapis · Brak' && brakKolko && !s.zapiszOff, `${nazwa}: Brak — napis znika z rysunku (${s.napis}, ${s.nagl}, kółko przekreślone: ${brakKolko})`);
+    const ZOLC = S.PALETA.find((b) => b.nazwa === 'Żółć');
+    await klik(`.rk-paleta [data-w="${ZOLC.hex}"]`); s = await st();
+    T(!!s.napis && s.napisBarwa === ZOLC.hex && s.nagl === 'KoloryNapis · Żółć' && s.sloty[1].endsWith(rgb(ZOLC.hex)), `${nazwa}: napis w barwie Żółć (${s.napisBarwa}, ${s.nagl}, ${s.sloty[1]})`);
+    // pigułka Napis zostaje wybrana przy przejściu na wzór (numer pigułki zmienia się razem z liczbą części)
+    await klik('.rk-tryb [data-w="wzor"]'); s = await st();
+    T(s.sloty[s.sloty.length - 1] === `Napis:true:${rgb(ZOLC.hex)}` && s.barwa === ZOLC.hex, `${nazwa}: przy wzorze nadal wybrany Napis (${s.sloty[s.sloty.length - 1]})`);
+    await klik('.rk-tryb [data-w="jednolity"]'); await klik('.rk-paleta [data-w="auto"]'); s = await st();
+    T(s.barwa === 'auto' && s.napisBarwa === AUTO, `${nazwa}: z powrotem Auto (${s.napisBarwa})`);
+    await klik('.rk-sloty [data-w="0"]'); s = await st();
+    T(s.paleta === S.PALETA.length + 1 && s.barwa === BARWA.hex, `${nazwa}: pigułka Rama — paleta bez Auto i Brak (${s.paleta}, ${s.barwa})`);
+
 
     // wzór: części, pamięć barw
     await klik('.rk-tryb [data-w="wzor"]'); s = await st();
-    T(s.tryb === 'wzor' && s.wzory === 10 && s.wzor && s.sloty.length === S.wzor(s.wzor).czesci.length && s.wyk === 'mat', `${nazwa}: Wzór — ${s.wzory} wzorów, wybrany ${s.wzor}, części ${s.sloty.length}, wykończenie zostaje (${s.wyk})`);
+    T(s.tryb === 'wzor' && s.wzory === 10 && s.wzor && s.sloty.length === S.wzor(s.wzor).czesci.length + 1 && s.sloty[s.sloty.length - 1].startsWith('Napis:') && s.wyk === 'mat', `${nazwa}: Wzór — ${s.wzory} wzorów, wybrany ${s.wzor}, pigułki ${s.sloty.length} (części + Napis), wykończenie zostaje (${s.wyk})`);
     if (s.wzor !== WZ.id) await klik(`.rk-siatka.wzory [data-w="${WZ.id}"]`);
     await klik('.rk-sloty [data-w="1"]'); s = await st();
     T(s.sloty[1] && s.sloty[1].includes(':true:'), `${nazwa}: druga część wzoru zaznaczona (${s.sloty.join(' / ')})`);
     await klik(`.rk-paleta [data-w="${BARWA2.hex}"]`); s = await st();
     T(s.sloty[1] && s.sloty[1].endsWith(rgb(BARWA2.hex)) && s.sloty[0].endsWith(rgb(WZ.barwy[0])), `${nazwa}: barwa drugiej części ${BARWA2.nazwa} (${s.sloty.join(' / ')})`);
     await klik(`.rk-siatka.wzory [data-w="${WZ3.id}"]`); s = await st();
-    T(s.wzor === WZ3.id && s.sloty.length === 3 && s.sloty[0].includes(':true:'), `${nazwa}: wzór ${WZ3.id} — trzy części, zaznaczona pierwsza`);
+    T(s.wzor === WZ3.id && s.sloty.length === 4 && s.sloty[0].includes(':true:'), `${nazwa}: wzór ${WZ3.id} — trzy części i Napis, zaznaczona pierwsza (${s.sloty.length})`);
     await klik(`.rk-siatka.wzory [data-w="${WZ.id}"]`); s = await st();
     T(s.wzor === WZ.id && s.sloty[1] && s.sloty[1].endsWith(rgb(BARWA2.hex)), `${nazwa}: powrót do ${WZ.id} — barwa części zapamiętana (${s.sloty.join(' / ')})`);
     await klik('.rk-tryb [data-w="jednolity"]'); s = await st();
@@ -163,8 +219,34 @@ const UKLAD = () => {
     await klik('.rk-tryb [data-w="wzor"]'); s = await st();
     T(s.wzor === WZ.id && s.sloty[1] && s.sloty[1].endsWith(rgb(BARWA2.hex)), `${nazwa}: i znów Wzór — ten sam wzór z barwami (${s.wzor})`);
 
+    // straż przewijania: emulacja skoku Safari — w trakcie kliknięcia (przed końcem obsługi) i chwilę po nim; Wzór, bo
+    // jest najdłuższy. iPad 1180×820 w poziomie mieści kreator bez przewijania — wtedy niższe okno (jak Safari z paskami)
+    const vp = p.viewportSize(), niski = await ev(() => { const o = document.querySelector('.tp-okno-tresc'); return o.scrollHeight <= o.clientHeight + 80; });
+    if (niski) { await p.setViewportSize({ width: vp.width, height: 560 }); await p.waitForTimeout(200); }
+    // przewijanie programowe dopiero po 0,85 s od ostatniego dotknięcia — wcześniej straż (słusznie) cofnęłaby i jego
+    for (const [jak, f] of [['w trakcie kliknięcia', 'sync'], ['80 ms po kliknięciu', 'async']]) {
+      await p.waitForTimeout(850); await ev(() => { const o = document.querySelector('.tp-okno-tresc'); o.scrollTop = o.scrollHeight; }); await p.waitForTimeout(120);
+      const y0 = await ev((f) => { const o = document.querySelector('.tp-okno-tresc'), fr = document.querySelector('#tp-rower-form');
+        const skok = () => { o.scrollTop = 0; };
+        fr.addEventListener('click', f === 'sync' ? skok : () => setTimeout(skok, 80), { once: true }); return o.scrollTop; }, f);
+      const cel = f === 'sync' ? 'polysk' : 'mat', b = await p.$(`.rk-wyk [data-w="${cel}"]`), r = await b.boundingBox();
+      if (mysz) await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); else await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      await p.waitForTimeout(260); const y1 = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop); s = await st();
+      T(y0 > 50 && Math.abs(y1 - y0) <= 1 && s.wyk === cel, `${nazwa}: skok Safari ${jak} — widok wraca na miejsce (${Math.round(y0)} → ${Math.round(y1)}, wykończenie ${s.wyk})`);
+    }
+    if (mysz) {      // kółko myszy po dotknięciu przewija normalnie — straż go nie cofa
+      const b = await p.$('.rk-wyk [data-w="mat"]'), r = await b.boundingBox();
+      await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(50);
+      const y0 = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop);
+      await p.mouse.wheel(0, -200); await p.waitForTimeout(300);
+      const y1 = await ev(() => document.querySelector('.tp-okno-tresc').scrollTop);
+      T(y1 < y0 - 50, `${nazwa}: kółko myszy tuż po dotknięciu przewija (${Math.round(y0)} → ${Math.round(y1)})`);
+    }
+    if (niski) { await p.setViewportSize(vp); await p.waitForTimeout(200); }
     // pigułka głęboko w palecie: zakładki stają na widoku, nie pod przyklejoną sceną
-    await ev(() => { const o = document.querySelector('.tp-okno-tresc'); o.scrollTop = o.scrollHeight; }); await p.waitForTimeout(150);
+    await p.waitForTimeout(850);       // straż cofa każdy ruch do 0,8 s po dotknięciu — przewijanie programowe dopiero potem
+    const glebia = await ev(() => { const o = document.querySelector('.tp-okno-tresc'); o.scrollTop = o.scrollHeight; return o.scrollTop; }); await p.waitForTimeout(150);
+    T(glebia > 100 || !(await ev(() => getComputedStyle(document.querySelector('.rk-scena-w')).position === 'sticky')), `${nazwa}: przed pigułką „Rama” widok naprawdę na dole palety (${Math.round(glebia)})`);
     await klik('.rk-chip[data-zak="rama"]'); await p.waitForTimeout(400);
     const widok = await ev(() => { const o = document.querySelector('.tp-okno-tresc').getBoundingClientRect(), w = document.querySelector('.rk-scena-w').getBoundingClientRect(), z = document.querySelector('.rk-zak').getBoundingClientRect();
       const nakrywa = getComputedStyle(document.querySelector('.rk-scena-w')).position === 'sticky' && w.left < z.right && w.right > z.left;
@@ -179,7 +261,7 @@ const UKLAD = () => {
     await klik('.rk-zak [data-zak="rama"]'); s = await st();
     T(s.blad === 'Wpisz nazwę' && s.zly === 'true', `${nazwa}: po wyjściu z pola „Wpisz nazwę” (${s.blad})`);
     await klik('[type=submit]'); await p.waitForTimeout(200); s = await st();
-    T(s.widok === 'rower' && s.zapis === null && s.fokus === 'rk-nazwa', `${nazwa}: „Zapisz” z pustą nazwą nie zapisuje, fokus w nazwie (${s.widok}, ${s.fokus})`);
+    T(s.widok === 'rower' && s.zapis === null && s.fokus === 'rk-nazwa' && !s.pw, `${nazwa}: „Zapisz” z pustą nazwą nie zapisuje i nie pyta, fokus w nazwie (${s.widok}, ${s.fokus}, okienko ${s.pw ? 'OTWARTE' : 'nie'})`);
     await p.fill('#rk-nazwa', 'B'); s = await st();
     T(s.blad === '' && s.zly === null, `${nazwa}: błąd znika na żywo`);
     await p.fill('#rk-nazwa', 'Zła<nazwa'); await klik('.rk-zak [data-zak="kola"]'); s = await st();
@@ -218,7 +300,26 @@ const UKLAD = () => {
     await doKreatora();
     await klik(`.rk-siatka [data-w="${RAMA2.id}"]`); await klik('.rk-zak [data-zak="kola"]'); await klik(`.rk-siatka.kola [data-w="${KOLA2.id}"]`);
     await klik('.rk-zak [data-zak="kolor"]'); await klik(`.rk-paleta [data-w="${BARWA.hex}"]`); await p.fill('#rk-nazwa', 'Błyskawica 2');
-    await klik('[type=submit]'); await p.waitForTimeout(350); s = await st(); k = await karta();
+    s = await st();
+    T(s.szkic && !s.zapiszOff, `${nazwa}: stopka — „Niezapisane zmiany” przy czynnym „Zapisz”`);
+    // „Zapisz” pyta: Teraz → Nowy, ostrzeżenie; Nie, Esc i dotknięcie obok zostawiają szkic w kreatorze
+    await klik('[type=submit]'); await p.waitForTimeout(250); s = await st();
+    T(s.pw && s.pwRys === 2 && s.pwNazwy === `${SUP.nazwa} → Błyskawica 2` && s.pwTekst === 'Poprzedni wygląd i nazwa przepadną' && s.zapis === null,
+      `${nazwa}: Zapisz otwiera okienko (${s.pwRys} rysunki, ${s.pwNazwy}, „${s.pwTekst}”, zapis ${s.zapis ? 'JEST' : 'brak'})`);
+    await klik('#tp-pyt-wyglad [data-odp="nie"]'); await p.waitForTimeout(250); s = await st();
+    T(!s.pw && s.widok === 'rower' && s.zapis === null && s.nazwa === 'Błyskawica 2' && s.szkic, `${nazwa}: Nie — zostaje w kreatorze ze szkicem, nic nie zapisane (${s.widok}, ${s.nazwa}, szkic ${s.szkic})`);
+    if (mysz) {
+      await klik('[type=submit]'); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(250); s = await st();
+      T(!s.pw && s.widok === 'rower' && s.zapis === null && s.szkic && s.fokus !== 'rk-nazwa', `${nazwa}: Esc w okienku — zamyka samo okienko, kreator zostaje (${s.widok}, ${s.otwarte})`);
+    }
+    await klik('[type=submit]'); await p.waitForTimeout(250); await p.mouse.click(5, 5); await p.waitForTimeout(250); s = await st();
+    T(!s.pw && s.widok === 'rower' && s.zapis === null && s.otwarte, `${nazwa}: dotknięcie obok okienka — Nie (${s.widok})`);
+    // tylko wygląd zmieniony → „Poprzedni wygląd przepadnie”; tylko nazwa → „Poprzednia nazwa przepadnie”
+    await p.fill('#rk-nazwa', SUP.nazwa); await klik('[type=submit]'); await p.waitForTimeout(250); s = await st();
+    T(s.pwTekst === 'Poprzedni wygląd przepadnie', `${nazwa}: sam wygląd — „${s.pwTekst}”`);
+    await klik('#tp-pyt-wyglad [data-odp="nie"]'); await p.fill('#rk-nazwa', 'Błyskawica 2');
+    await klik('[type=submit]'); await p.waitForTimeout(250);
+    await klik('#tp-pyt-wyglad [data-odp="tak"]'); await p.waitForTimeout(350); s = await st(); k = await karta();
     const z = JSON.parse(s.zapis || 'null'), zs = z && z.rowery && z.rowery.superior;
     T(s.widok === 'sprzet' && zs && zs.nazwa === 'Błyskawica 2' && zs.rodzaj === 'szosa' && zs.wyglad.rama === RAMA2.id && zs.wyglad.kola === KOLA2.id && zs.wyglad.kolor.wzor === 'jednolity' && zs.wyglad.kolor.barwy[0] === BARWA.hex,
       `${nazwa}: Zapisz — powrót do Garażu i zapis w k2.rowery (${JSON.stringify(zs)})`);
@@ -232,7 +333,15 @@ const UKLAD = () => {
     await p.reload(); await ev(() => document.fonts.ready); await doSprzetu(); k = await karta();
     T(k.aria === 'Błyskawica 2' && k.napis === 'BŁYSKAWICA 2', `${nazwa}: po przeładowaniu Garaż pamięta (${k.aria})`);
     await doKreatora(); s = await st();
-    T(s.nazwa === 'Błyskawica 2' && s.rama === RAMA2.id && s.zapiszOff, `${nazwa}: po przeładowaniu kreator otwiera zapisany rower (${s.nazwa}, ${s.rama})`);
+    T(s.nazwa === 'Błyskawica 2' && s.rama === RAMA2.id && s.zapiszOff && !s.szkic, `${nazwa}: po przeładowaniu kreator otwiera zapisany rower, bez znacznika szkicu (${s.nazwa}, ${s.rama})`);
+    // sama nazwa → „Poprzednia nazwa przepadnie”; napis Brak przeżywa zapis
+    await p.fill('#rk-nazwa', 'Błyskawica 3'); await klik('[type=submit]'); await p.waitForTimeout(250); s = await st();
+    T(s.pwTekst === 'Poprzednia nazwa przepadnie', `${nazwa}: sama nazwa — „${s.pwTekst}”`);
+    await klik('#tp-pyt-wyglad [data-odp="nie"]'); await p.fill('#rk-nazwa', 'Błyskawica 2');
+    await klik('.rk-zak [data-zak="kolor"]'); await klik('.rk-sloty .rk-slot-napis'); await klik('.rk-paleta [data-w="brak"]');
+    await klik('[type=submit]'); await p.waitForTimeout(250); await klik('#tp-pyt-wyglad [data-odp="tak"]'); await p.waitForTimeout(350); k = await karta();
+    const zn = JSON.parse(await ev(() => localStorage.getItem('k2.rowery'))).rowery.superior.wyglad.napis;
+    T(zn === 'brak' && k.napis === null, `${nazwa}: napis Brak zapisany i karta w Garażu bez napisu (${zn}, ${k.napis})`);
     await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(250);
 
     // zepsuty zapis — strona działa, rower wraca do domyślnego
@@ -257,16 +366,28 @@ const UKLAD = () => {
       await p.setViewportSize({ width: W, height: H });
       await p.evaluate(() => { const d = document.querySelector('#tp-profil'); if (!d.open) document.querySelector('.tp-bok-ja').click();
         if (d.dataset.widokOkna !== 'rower') { if (d.dataset.widokOkna !== 'sprzet') document.querySelector('[data-sekcja="sprzet"]').click(); document.querySelector('.sp-a-karta.aktywna .sp-a-rys').click(); } });
-      for (const [zak, tryb] of [['rama'], ['kola'], ['kolor', 'jednolity'], ['kolor', 'wzor']]) {
-        await p.evaluate(([zak, tryb]) => { document.querySelector(`.rk-zak [data-zak="${zak}"]`).click(); if (tryb) { const b = document.querySelector(`.rk-tryb [data-w="${tryb}"]`); if (b.getAttribute('aria-checked') !== 'true') b.click(); } }, [zak, tryb]);
-        const u = await p.evaluate(UKLAD), o = `${W}×${H} ${zak}${tryb ? '/' + tryb : ''}`;
+      for (const [zak, tryb, napis] of [['rama'], ['kola'], ['kolor', 'jednolity'], ['kolor', 'wzor'], ['kolor', 'jednolity', 'napis']]) {
+        await p.evaluate(([zak, tryb, napis]) => { document.querySelector(`.rk-zak [data-zak="${zak}"]`).click(); if (tryb) { const b = document.querySelector(`.rk-tryb [data-w="${tryb}"]`); if (b.getAttribute('aria-checked') !== 'true') b.click(); }
+          document.querySelector(`.rk-sloty [data-w="${napis ? document.querySelectorAll('.rk-sloty [data-w]').length - 1 : 0}"]`)?.click(); }, [zak, tryb, napis]);
+        const u = await p.evaluate(UKLAD), o = `${W}×${H} ${zak}${tryb ? '/' + tryb : ''}${napis ? '/napis' : ''}`;
         T(!u.brak, `${o}: brak kreatora`);
         T(!u.przewija, `${o}: przewijanie w poziomie`);
         T(!u.wylewa.length, `${o}: poza oknem: ${u.wylewa.slice(0, 3).join('; ')}`);
         T(!u.uciete.length, `${o}: ucięte: ${u.uciete.slice(0, 3).join('; ')}`);
       }
+      // okienko zapisu: mieści się w oknie przeglądarki, para rysunków bez przewijania w poziomie, przyciski całe
+      const pw = await p.evaluate(() => {
+        document.querySelector('.rk-zak [data-zak="rama"]').click(); document.querySelector('.rk-siatka [aria-checked="false"]').click();
+        document.querySelector('[type=submit]').click();
+        const d = document.querySelector('#tp-pyt-wyglad'), R = d.getBoundingClientRect(), para = d.querySelector('.tp-pw-para');
+        const przyc = [...d.querySelectorAll('.tp-pyt-st button')].map((b) => { const r = b.getBoundingClientRect(); return r.left >= R.left && r.right <= R.right && b.scrollWidth <= b.clientWidth; });
+        const ost = d.querySelector('.tp-pw-ost'), wynik = { otwarte: d.open, w: R.left >= 0 && R.right <= innerWidth && R.top >= 0 && R.bottom <= innerHeight, para: para.scrollWidth <= para.clientWidth, przyc: przyc.every(Boolean),
+          ost: ost.scrollWidth <= ost.clientWidth, rys: [...d.querySelectorAll('.tp-pw-rys')].map((x) => Math.round(x.getBoundingClientRect().width)).join('/'), R: `${Math.round(R.width)}×${Math.round(R.height)}` };
+        d.close('nie'); return wynik;
+      });
+      T(pw.otwarte && pw.w && pw.para && pw.przyc && pw.ost, `${W}×${H} okienko zapisu ${pw.R} (rysunki ${pw.rys}): w oknie ${pw.w}, para ${pw.para}, przyciski ${pw.przyc}, ostrzeżenie ${pw.ost}`);
     }
-    console.log(`szerokości 320–1400 × 2 wysokości × 4 stany: ${zle === przed ? 'OK' : zle - przed + ' błędów'}`);
+    console.log(`szerokości 320–1400 × 2 wysokości × 5 stanów + okienko zapisu: ${zle === przed ? 'OK' : zle - przed + ' błędów'}`);
     await c.close();
   }
   await b.close();

@@ -10,7 +10,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready);
     const widoczne = () => p.evaluate(() => {
       const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const korzenie = ['#tp-profil', '#tp-pyt-usun', '#tp-pyt-rower', '#tp-lupa', '#tp-pomiar'].map((s) => document.querySelector(s)).filter((d) => d && d.open);
+      const korzenie = ['#tp-profil', '#tp-pyt-usun', '#tp-pyt-rower', '#tp-pyt-wyglad', '#tp-lupa', '#tp-pomiar'].map((s) => document.querySelector(s)).filter((d) => d && d.open);
       while (w.nextNode()) { const n = w.currentNode, t = n.textContent.replace(/\s+/g, ' ').trim(); if (!t) continue;
         const el = n.parentElement; if (!korzenie.some((k) => k.contains(el)) || el.closest('option')) continue;
         const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (!r.width || cs.visibility === 'hidden' || cs.opacity === '0' || el.closest('[hidden]')) continue;
@@ -70,7 +70,11 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     // kreator roweru (6.12.2026)
     await klik('.sp-a-karta.aktywna .sp-a-rys'); await sprawdz('kreator — rama'); await klik('.rk-zak [data-zak="kola"]'); await sprawdz('kreator — koła');
     await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator — kolor jednolity'); await klik('.rk-tryb [data-w="wzor"]'); await sprawdz('kreator — wzór');
-    await klik('.rk-sloty [data-w="1"]'); await sprawdz('kreator — część wzoru'); await p.fill('#rk-nazwa', 'Zła<nazwa'); await klik('.rk-zak [data-zak="rama"]'); await sprawdz('kreator — zły znak w nazwie');
+    await klik('.rk-sloty [data-w="1"]'); await sprawdz('kreator — część wzoru');
+    await klik('.rk-sloty .rk-slot-napis'); await sprawdz('kreator — napis (Auto, Brak, barwy)'); await klik('.rk-paleta [data-w="brak"]'); await sprawdz('kreator — napis Brak');
+    await klik('[type=submit]'); await sprawdz('kreator — okienko „Zapisać nowy wygląd?”'); await klik('#tp-pyt-wyglad [data-odp="nie"]');
+    await p.fill('#rk-nazwa', 'Szybki'); await klik('[type=submit]'); await sprawdz('kreator — okienko, wygląd i nazwa'); await klik('#tp-pyt-wyglad [data-odp="nie"]');
+    await p.fill('#rk-nazwa', 'Zła<nazwa'); await klik('.rk-zak [data-zak="rama"]'); await sprawdz('kreator — zły znak w nazwie');
     await p.fill('#rk-nazwa', ''); await klik('[type=submit]'); await sprawdz('kreator — pusta nazwa'); await klik('[data-akcja="anuluj"]');
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
     await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');

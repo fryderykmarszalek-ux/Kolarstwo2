@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="wspolne/ikony/fill/style.css?v=7">
   <link rel="stylesheet" href="wspolne/ikony/bold/style.css?v=7">
   <link rel="stylesheet" href="wspolne/web.css?v=8">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
   <div class="tp">
@@ -248,6 +248,7 @@
       <form class="tp-panel tp-panel-sekcja tp-panel-rower" id="tp-rower-form" novalidate aria-label="Dostosuj rower"></form>
     </div>
     <footer class="tp-okno-st">
+      <p class="tp-okno-szkic"><i aria-hidden="true"></i>Niezapisane zmiany</p>
       <p class="tp-okno-uwaga" role="status"></p>
       <button class="tp-przycisk" type="button" data-akcja="anuluj">Anuluj</button>
       <button class="tp-przycisk glowny" type="submit" form="tp-profil-form" disabled>Zapisz</button>
@@ -270,6 +271,21 @@
     <div class="tp-pyt-st">
       <button class="tp-przycisk" type="button" data-odp="nie">Nie</button>
       <button class="tp-przycisk groz" type="button" data-odp="tak">Tak, usuń</button>
+    </div>
+  </dialog>
+  <!-- pytanie przed zapisaniem wyglądu roweru (Dostosuj rower → Zapisz): „Teraz” i „Nowy” obok siebie, ostrzeżenie o utracie.
+       Rysunki i nazwy wpisywane przy otwarciu. Nie, Esc i dotknięcie obok = zostajesz w kreatorze, nic nie zapisane -->
+  <dialog class="tp-pyt tp-pyt-wyglad" id="tp-pyt-wyglad" aria-labelledby="tp-pyt-wyglad-t" aria-describedby="tp-pyt-wyglad-n" tabindex="-1">
+    <h3 id="tp-pyt-wyglad-t">Zapisać nowy wygląd?</h3>
+    <div class="tp-pw-para">
+      <figure><div class="tp-pw-rys" data-pw="teraz" role="img"></div><figcaption><b>Teraz</b><span data-pw-n="teraz"></span></figcaption></figure>
+      <i class="ph-bold ph-arrow-right tp-pw-strz" aria-hidden="true"></i>
+      <figure><div class="tp-pw-rys" data-pw="nowy" role="img"></div><figcaption><b>Nowy</b><span data-pw-n="nowy"></span></figcaption></figure>
+    </div>
+    <p class="tp-pw-ost" id="tp-pyt-wyglad-n"><i class="ph-bold ph-warning" aria-hidden="true"></i><span></span></p>
+    <div class="tp-pyt-st">
+      <button class="tp-przycisk" type="button" data-odp="nie">Nie</button>
+      <button class="tp-przycisk glowny" type="button" data-odp="tak">Tak, zapisz</button>
     </div>
   </dialog>
   <!-- nowy / edytowany pomiar masy: data (domyślnie dziś) i masa; jeden pomiar na dzień -->
@@ -307,10 +323,10 @@
   <script src="wspolne/wykresy.js?v=8"></script>
   <script src="wspolne/apka.js?v=6"></script>
   <script src="wspolne/sprzet.js?v=4"></script>
-  <script src="wspolne/rower-wyglad.js?v=1"></script>
+  <script src="wspolne/rower-wyglad.js?v=2"></script>
   <script src="wspolne/sprzet-widok.js?v=5"></script>
-  <script src="wspolne/rower-kreator.js?v=5"></script>
+  <script src="wspolne/rower-kreator.js?v=6"></script>
   <script src="wspolne/web.js?v=8"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>

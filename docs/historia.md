@@ -885,3 +885,55 @@ Losuj bez reakcji na kursor, stara wielkość pisma nazwy, licznik niewidoczny p
 poprawki dla SE, przewijanie pigułki pod scenę (pierwsza wersja tej kontroli była ślepa — gałąź kodu, którą
 sprawdzała, nigdy się nie uruchamiała; zastąpiona prawdziwym przypadkiem).
 
+
+---
+
+## 6.12.2026 — Kreator roweru, druga runda: czasówki, napis, zapis z pytaniem, skok widoku
+
+Zgłoszenie Fryderyka po pierwszej wersji, pięć rzeczy naraz:
+
+1. **„Jak cokolwiek nacisnę, przenosi mnie na górę.”** W Chromium nie do odtworzenia — ani myszą, ani
+   dotykiem, ani na emulowanym iPhonie. To zachowanie Safari: po przebudowie kawałka panelu (paleta,
+   pigułki części) przeglądarka przewija okno, żeby pokazać element z fokusem albo kotwicę przewijania,
+   która zniknęła z DOM. Naprawa w dwóch warstwach: (a) **mniej przebudów** — barwa, slot, wykończenie
+   i przełącznik jednolity/wzór aktualizują istniejące węzły, a tam, gdzie przebudowa zostaje, nowa
+   zawartość powstaje na odłączonym węźle i wchodzi jednym ruchem; (b) **straż przewijania** — przy
+   dotknięciu opcji kreator zapamiętuje położenie i przez 0,8 s cofa każde przewinięcie, którego nie
+   zrobił palec, kółko ani klawisz. Sonda emuluje skok Safari (synchronicznie i 80 ms po kliknięciu).
+   **Do potwierdzenia na prawdziwym iPadzie.**
+2. **Pościg jako prawdziwa czasówka.** Stara kierownica baranka wchodziła w przednią oponę 650c, a takiego
+   roweru nikt nie jeździ. Teraz: koła 700c, kokpit TT (podstawa z dźwigniami, podkładki pod przedramiona,
+   przedłużki z zagięciem), siodło wysunięte do przodu, niska główka. **Kratownica — moim zdaniem najsłabsza
+   z dziesięciu** (jedyny wyróżnik to tylne widełki wpięte w górną rurę, a poza nim to kopia Piórka;
+   już w pierwszym raporcie pisałem, że różni się najsłabiej) — zamieniona na **Klingę**, triathlon: bez tylnych widełek, bento, bidon między przedłużkami.
+   Zapisana Kratownica wraca do ramy domyślnej. Sonda liczy w Node, że żaden kokpit nie wchodzi w oponę.
+3. **Napis na ramie:** slot „Napis” w Kolorze, z kafelkami Auto (kontrast) i Brak. Pole `wyglad.napis`.
+4. **„Zmienia się dopiero po Zapisz.”** Szczerze: Garaż już wcześniej nie zmieniał się przed „Zapisz”, ale
+   ekran tego nie mówił — kreator wyglądał, jakby każde dotknięcie było zapisem. To był błąd projektu,
+   nie kodu. Teraz stopka mówi „Niezapisane zmiany”, a „Zapisz” otwiera okienko Teraz → Nowy
+   z ostrzeżeniem, że poprzedni wygląd przepadnie. Nie / Esc / tło nic nie zapisują.
+5. Trenażer — następny krok.
+
+**Błędy złapane po drodze:**
+- Indeks slotu „Napis” przesuwał się przy przejściu Jednolity ↔ Wzór i przy Losuj (inna liczba części) —
+  liczony teraz przed zmianą.
+- Segment (Połysk · Mat · Metalik) pamiętał wybór z chwili rysowania; po aktualizacjach w miejscu był
+  nieaktualny i drugie dotknięcie nic nie robiło — czyta stan z DOM.
+- **Straż na `Date.now` nie wygasała w sondach**, bo Playwright zamraża ten zegar (`setFixedTime`) —
+  przeniesiona na `performance.now()`. W prawdziwym Safari też pewniejsze: zegar ścienny potrafi skoczyć.
+- Straż cofała programowe przewinięcia sond (i przewinięcie przy najechaniu Playwrighta) — sondy czekają
+  > 0,8 s po kliknięciu. Przy okazji wyszło, że stara kontrola pigułek była po cichu osłabiona — sprawdza
+  teraz prawdziwą głębokość przewinięcia.
+
+**Sondy:** kreator 4872, „bez notatek” 5517, najechanie 171, Sprzęt 7414, kafle 2254 — 0 błędów; pełna
+regresja i 21 urządzeń bez różnic. **Mutacje: 13 z 13 złapanych** — stara geometria Pościgu (kokpit w oponie),
+straż bez przywracania, kółko myszy niekasujące straży, przebudowa palety przy każdej barwie, nieaktualny wybór
+w segmencie, slot napisu zerowany przy zmianie wzoru, napis rysowany mimo „Brak”, zepsuta normalizacja napisu,
+„Zapisz” bez pytania, „Nie” zapisujące, brak znacznika „Niezapisane zmiany”, zły tekst ostrzeżenia, „Tak, zapisz”
+szarzejące pod kursorem.
+
+**Przy okazji: fałszywy alarm w sondzie daty urodzenia.** Pełna regresja pokazała „Dzień” nie mieści się w polu
+na iPhonie SE (42 > 32 px). Błąd był też na commitach sprzed kreatora, a na zrzucie „Dzień” stoi w całości.
+Przyczyna w sondzie: Chromium podaje `clientWidth` pola `<input>` już bez paddingu, a sonda odejmowała go drugi
+raz. Teraz liczy z pudełka (szerokość − ramka − padding): 44 px miejsca, 109 z 109 kontroli. Mutacja (pole dnia
+zwężone do 44 px) złapana na dwóch telefonach.

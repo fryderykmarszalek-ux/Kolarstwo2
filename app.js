@@ -979,20 +979,54 @@
         zapisz.disabled = true;
         if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.otworz(f, powrot, { dostosuj(r) { edytowany = r; pokazWidok('rower'); } });
       } };
-      // kreator roweru (6.12.2026) — widok-dziecko Sprzętu: ‹, Anuluj i Esc wracają do Garażu, „Zapisz” zapisuje i wraca
-      const fr = okno.querySelector('#tp-rower-form'), K = window.KREATOR;
+      // kreator roweru (6.12.2026) — widok-dziecko Sprzętu: ‹, Anuluj i Esc wracają do Garażu bez zapisu (szkic przepada).
+      // „Zapisz” NIE zapisuje od razu: pyta okienkiem „Teraz → Nowy” z ostrzeżeniem o utracie poprzedniego wyglądu
+      // (prośba Fryderyka, 6.12.2026). Tak = zapis i powrót do Garażu; Nie, Esc i dotknięcie obok = zostajesz w kreatorze.
+      const fr = okno.querySelector('#tp-rower-form'), K = window.KREATOR, S = window.SPRZET;
       if (!fr || !K) return;
-      fr.addEventListener('submit', (e) => {
-        e.preventDefault();
+      const pw = document.getElementById('tp-pyt-wyglad');
+      let pwKlawiatura = false;
+      function zapiszRower() {
         const w = K.zapisz();
         if (!w.ok) return;
         okno.classList.toggle('bez-zapisu', !w.trwale);
+        okno.classList.remove('szkic');
         if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.zastosuj(w.id, w.zmiany);
         pokazWidok('sprzet', { powrot: true });
+      }
+      fr.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!K.sprawdz()) return;
+        if (!pw || !pw.showModal) { zapiszRower(); return; }
+        const pp = K.przedPo(), opis = (r) => { const w = S.wygladRoweru(r); return `${S.rama(w.rama).nazwa}, ${w.kolor.wzor === 'jednolity' ? S.nazwaBarwy(w.kolor.barwy[0]) : S.wzor(w.kolor.wzor).nazwa}`; };
+        ['teraz', 'nowy'].forEach((k) => {
+          const r = pp[k], rys = pw.querySelector(`[data-pw="${k}"]`);
+          rys.innerHTML = S.rysuj(r, { id: `pw-${k}` }).svg;
+          rys.setAttribute('aria-label', `${k === 'teraz' ? 'Teraz' : 'Nowy'}: ${opis(r)}`);
+          pw.querySelector(`[data-pw-n="${k}"]`).textContent = S.oczyscNazwe(r.nazwa);
+        });
+        pw.querySelector('.tp-pw-ost span').textContent = pp.wyglad && pp.nazwa ? 'Poprzedni wygląd i nazwa przepadną'
+          : pp.wyglad ? 'Poprzedni wygląd przepadnie' : 'Poprzednia nazwa przepadnie';
+        pwKlawiatura = false;
+        pw.returnValue = ''; pw.showModal(); pw.focus();      // fokus na samym okienku — bez obwódki na „Nie”
       });
+      if (pw) {
+        pw.querySelectorAll('[data-odp]').forEach((b) => b.addEventListener('click', () => pw.close(b.dataset.odp)));
+        pw.addEventListener('keydown', () => { pwKlawiatura = true; });
+        pw.addEventListener('pointerdown', () => { pwKlawiatura = false; });
+        pw.addEventListener('click', (e) => {
+          const r = pw.getBoundingClientRect();
+          if (e.target === pw && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) pw.close('nie');
+        });
+        pw.addEventListener('close', () => {
+          if (pw.returnValue === 'tak') { zapiszRower(); return; }
+          // odpowiedź z klawiatury oddaje fokus „Zapisz”, palcem i kursorem — samemu oknu, bez obwódki i bez przewijania
+          if (pwKlawiatura && !zapisz.disabled) zapisz.focus(); else okno.focus({ preventScroll: true });
+        });
+      }
       sekcje.rower = { tytul: 'Dostosuj rower', form: fr, rodzic: 'sprzet', zmienione: () => K.zmienione(), fokus: () => K.fokus(), otworz() {
         if (!edytowany) return;
-        K.otworz(fr, edytowany, () => { zapisz.disabled = !K.zmienione(); });
+        K.otworz(fr, edytowany, () => { const z = K.zmienione(); zapisz.disabled = !z; okno.classList.toggle('szkic', z); });
         zapisz.disabled = true;
       } };
     })();

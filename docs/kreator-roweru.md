@@ -78,8 +78,8 @@ Każdy model ma inną sylwetkę, którą widać z boku — nie tylko inne liczby
 | **Fala** | Design | Pinarello Dogma | **falisty** widelec i faliste tylne widełki |
 | **Maszt** | Wyścig | Look 795, Time | **zintegrowany maszt** zamiast sztycy, z nasadką |
 | **Igrek** | Futuryzm | Trek Y-Foil (1998) | **bez rury podsiodłowej**: jedna łukowa belka od główki do tylnej osi, siodło na maszcie z belki |
-| **Kratownica** | Sztywność | BMC Teammachine, Ridley | tylne widełki **przeskakują** rurę podsiodłową i wchodzą w górną rurę — trójkąt kratownicy |
-| **Pościg** | Czasówka | „funny bike” z lat 80., Lotus 108 | **mniejsze przednie koło** (650c), górna rura opada do przodu, niska główka |
+| **Pościg** | Czasówka | Cervélo P5, Specialized Shiv TT | rower do jazdy na czas: **kokpit TT** (podstawa z dźwigniami, podkładki pod przedramiona, przedłużki z zagięciem), niska główka, siodło wysunięte do przodu, opuszczone tylne widełki |
+| **Klinga** | Triathlon | Cervélo P5X, Canyon Speedmax CFR | **bez tylnych widełek** (tył trzyma sama belka), **bento** na górnej rurze, **bidon między przedłużkami**, wyższy przód niż Pościg |
 | **Taran** | Moc | Specialized Tarmac SL8, rowery sprinterów | **kanciaste**, najgrubsze rury, krótki tył, mostek bez podkładek |
 
 ### Koła — 10 zestawów
@@ -107,6 +107,9 @@ Na górze przełącznik **Jednolity · Wzór**.
 - **Jednolity:** paleta 20 barw w rzędach rodzinami (neutralne, czerwienie, żółcie i zielenie,
   błękity, fiolety i róże) + **„Własny”** (systemowy wybór dowolnej barwy). Nad paletą nazwa wybranej
   barwy. Pod spodem **Wykończenie: Połysk · Mat · Metalik**.
+- **Napis:** ostatni slot w „Kolorach” to **Napis** (nazwa na rurze dolnej). Paleta dostaje dwa kafelki
+  z przodu: **Auto** (kontrast do barwy pod napisem, różdżka) i **Brak** (napis znika, znak zakazu). Wybór
+  zostaje przy przejściu Jednolity ↔ Wzór i przy Losuj.
 - **Wzór:** siatka 10 wzorów (próbka pokazana w twoich barwach) → pod spodem **„Kolory wzoru”**:
   pigułki części wzoru (np. „Rama” i „Gwiazdy”). Dotknięcie pigułki ją zaznacza, a paleta pod nią
   ustawia barwę tej części. Wykończenie działa też na wzory.
@@ -130,7 +133,12 @@ niczego nie gubi.
 
 ## 4. Zachowanie
 
-- **Podgląd od razu, Garaż dopiero po „Zapisz”** — ta sama zasada co zdjęcie profilowe.
+- **Podgląd od razu, Garaż dopiero po „Zapisz”** — ta sama zasada co zdjęcie profilowe. Stopka mówi
+  **„Niezapisane zmiany”** (bursztynowa kropka), gdy podgląd różni się od zapisanego roweru.
+- **„Zapisz” pyta** (okienko `#tp-pyt-wyglad`): obok siebie **Teraz → Nowy**, pod spodem ostrzeżenie
+  „Poprzedni wygląd przepadnie” (albo „…nazwa…”, albo oba). Nie / Esc / tło — zostajesz w kreatorze,
+  nic się nie zapisuje. Pusta lub błędna nazwa — błąd przy polu, okienko się nie otwiera.
+- **Przewijanie stoi w miejscu** przy dotknięciu opcji (straż przewijania, `CLAUDE.md` §5a).
 - Anuluj, ‹, Esc — powrót do Garażu bez zapisu. „Zapisz” wyłączone, dopóki nic się nie zmieniło.
 - Nazwa: 1–30 znaków, litery, cyfry, spacja i `- ' . / & +`. Pusta → „Wpisz nazwę”; inne znaki →
   „Niedozwolony znak”. Błąd po wyjściu z pola (jeśli coś w nim wpisano), znika na żywo.
@@ -146,8 +154,10 @@ niczego nie gubi.
 wyglad: {
   rama: 'strzala',                        // id z S.RAMY
   kola: 'aero65',                         // id z S.KOLA
-  kolor: { wzor: 'jednolity' | 'gwiazdki' | …, barwy: ['#1B2A55', '#FFD21F'], wykonczenie: 'polysk' | 'mat' | 'metalik' }
+  kolor: { wzor: 'jednolity' | 'gwiazdki' | …, barwy: ['#1B2A55', '#FFD21F'], wykonczenie: 'polysk' | 'mat' | 'metalik' },
+  napis: 'auto' | 'brak' | '#RRGGBB'      // napis z nazwą na ramie
 }
 ```
-Wariant B: zapisujemy wybory, nie rysunek. Rysunek liczy się z geometrii modelu, wybranych kół
+Wariant B: zapisujemy wybory, nie rysunek. Zapisana `rama: 'kratownica'` (model usunięty 6.12) →
+rama domyślna. Rysunek liczy się z geometrii modelu, wybranych kół
 i barw przy każdym wyświetleniu.

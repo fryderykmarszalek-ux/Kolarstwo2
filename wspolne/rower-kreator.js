@@ -3,7 +3,8 @@
  * Widok-dziecko Sprzętu (rejestr sekcji w app.js, rodzic: 'sprzet'): ‹, Anuluj i Esc wracają do Garażu bez zapisu,
  * „Zapisz” zapisuje i wraca. Układ: na górze podział Szosa · Trenażer (trenażer nieczynny do następnego kroku), pod nim
  * SCENA — nazwa (najważniejsza, zawsze na widoku), duży rysunek i podsumowanie — oraz opcje w podzakładkach Rama · Koła · Kolor.
- * Podgląd zmienia się od razu, Garaż dopiero po „Zapisz” (jak zdjęcie profilowe).
+ * Podgląd zmienia się od razu, Garaż dopiero po „Zapisz” i potwierdzeniu w okienku „Teraz → Nowy” (app.js, #tp-pyt-wyglad);
+ * do tego czasu stopka mówi „Niezapisane zmiany”. ‹, Anuluj i Esc porzucają szkic — rower zostaje taki, jaki był.
  */
 (function (global) {
   'use strict';
@@ -12,7 +13,7 @@
   const ZAK = [{ id: 'rama', nazwa: 'Rama', ikona: 'bicycle' }, { id: 'kola', nazwa: 'Koła', ikona: 'tire' }, { id: 'kolor', nazwa: 'Kolor', ikona: 'palette' }];
   const cichoRuch = () => !!(global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  let form, rower, start, zakladka = 'rama', slot = 0, poZmianie = () => {};
+  let form, rower, poczatek, start, zakladka = 'rama', slot = 0, poZmianie = () => {};
   let pamiec = {};                      // barwy każdego wzoru do zamknięcia kreatora — przeskok na inny wzór niczego nie gubi
   let jednolita = '#0EA597';            // ostatnia barwa jednolita
   let el = {}, ro = null;
@@ -94,17 +95,23 @@
   function segment(nazwa, opcje, wybrana, wybierz, klasa) {
     const g = h('div', { class: `rk-seg${klasa ? ' ' + klasa : ''}`, role: 'radiogroup', 'aria-label': nazwa },
       opcje.map((o) => h('button', { type: 'button', role: 'radio', 'data-w': o.id, 'aria-checked': String(o.id === wybrana), tabindex: o.id === wybrana ? '0' : '-1' }, o.ikona ? ik(o.ikona, 'bold') : null, h('span', { text: o.nazwa }))));
-    grupa(g, (id) => { if (id === wybrana) return; wybierz(id); });
+    // wybór czytany z DOM w chwili dotknięcia, nie z chwili rysowania — segment wykończenia odświeża się w miejscu
+    grupa(g, (id, b) => { if (b.getAttribute('aria-checked') === 'true') return; zaznacz(g, id); wybierz(id); });
     return g;
   }
-  const naglowek = (tekst, wartosc) => h('div', { class: 'rk-nagl' }, h('span', { text: tekst }), wartosc ? h('b', { text: wartosc }) : null);
-  function paleta(aktualna, ustaw, nazwa) {
+  const naglowek = (tekst, wartosc) => h('div', { class: 'rk-nagl' }, h('span', { text: tekst }), wartosc !== undefined ? h('b', { text: wartosc }) : null);
+  // paleta: 20 barw + własna; przy napisie na początku jeszcze „Auto” (barwa z kontrastu z lakierem) i „Brak” (bez napisu)
+  const SPECJALNE = [{ w: 'auto', nazwa: 'Auto', ikona: 'magic-wand' }, { w: 'brak', nazwa: 'Brak', ikona: 'prohibit' }];
+  const wPalecie = (v) => !/^#/.test(v) || S.PALETA.some((p) => p.hex === v);
+  function paleta(aktualna, ustaw, nazwa, zNapisem) {
     const g = h('div', { class: 'rk-paleta', role: 'radiogroup', 'aria-label': nazwa });
-    const jest = S.PALETA.some((p) => p.hex === aktualna);
+    const jest = wPalecie(aktualna);
+    if (zNapisem) SPECJALNE.forEach((o) => g.append(h('button', { type: 'button', role: 'radio', class: 'rk-barwa rk-spec', 'data-w': o.w, 'aria-checked': String(o.w === aktualna), tabindex: o.w === aktualna ? '0' : '-1',
+      'aria-label': o.nazwa, title: o.nazwa }, ik(o.ikona, 'bold'))));
     S.PALETA.forEach((p) => g.append(h('button', { type: 'button', role: 'radio', class: 'rk-barwa', 'data-w': p.hex, 'aria-checked': String(p.hex === aktualna), tabindex: p.hex === aktualna ? '0' : '-1',
       'aria-label': p.nazwa, title: p.nazwa, style: `--b:${p.hex}`, 'data-jasna': S.jasnosc(p.hex) > 0.75 ? '' : null }, ik('check', 'bold'))));
     // własna barwa: systemowy wybór koloru (na iPadzie i iPhonie — natywne okno). Pole leży na kafelku, przezroczyste
-    const pole = h('input', { type: 'color', value: aktualna.toLowerCase(), 'aria-label': 'Własny kolor', tabindex: '-1' });
+    const pole = h('input', { type: 'color', value: (/^#/.test(aktualna) ? aktualna : S.barwaNapisu(rower.wyglad) || '#FFFFFF').toLowerCase(), 'aria-label': 'Własny kolor', tabindex: '-1' });
     const wl = h('label', { class: 'rk-barwa rk-wlasna', role: 'radio', 'data-w': 'wlasny', 'aria-checked': String(!jest), tabindex: !jest ? '0' : '-1', 'aria-label': 'Własny kolor', title: 'Własny', style: !jest ? `--b:${aktualna}` : null },
       ik(jest ? 'plus' : 'check', 'bold'), pole);
     pole.addEventListener('input', () => ustaw(pole.value.toUpperCase(), true));
@@ -115,77 +122,110 @@
     grupa(g, (w) => { if (w !== 'wlasny') ustaw(w); });
     return g;
   }
+  // zaznaczenie w palecie bez przebudowy: ptaszek, kafelek własnej barwy (jej kolor i ikona) i wartość systemowego pola
+  function zaznaczPalete(g, v) {
+    const jest = wPalecie(v), wl = g.querySelector('.rk-wlasna');
+    zaznacz(g, jest ? v : 'wlasny');
+    if (jest) wl.style.removeProperty('--b'); else wl.style.setProperty('--b', v);
+    wl.querySelector('i').replaceWith(ik(jest ? 'plus' : 'check', 'bold'));
+    if (/^#/.test(v)) wl.querySelector('input').value = v.toLowerCase();
+  }
+  // pigułki: części malowania (przy jednolitym — sama „Rama”), a za nimi „Napis”; paleta pod spodem ustawia wybraną.
+  // Barwa, pigułka i wykończenie odświeżają panel W MIEJSCU — przebudowa tylko przy zmianie trybu albo wzoru (inne pigułki)
+  const czesciMalowania = () => { const c = rower.wyglad.kolor; return c.wzor === 'jednolity' ? ['Rama'] : S.wzor(c.wzor).czesci; };
+  const naNapisie = () => slot >= czesciMalowania().length;
+  const barwaSlotu = () => (naNapisie() ? rower.wyglad.napis : rower.wyglad.kolor.barwy[slot]);    // hex | 'auto' | 'brak'
+  const nazwaSlotu = () => (naNapisie() ? 'Napis' : czesciMalowania()[slot]);
+  const nazwaWartosci = (v) => (v === 'auto' ? 'Auto' : v === 'brak' ? 'Brak' : S.nazwaBarwy(v));
   function panelKolor(k) {
     const c = rower.wyglad.kolor, jedn = c.wzor === 'jednolity';
     k.append(segment('Rodzaj malowania', [{ id: 'jednolity', nazwa: 'Jednolity', ikona: 'drop' }, { id: 'wzor', nazwa: 'Wzór', ikona: 'shield-star' }], jedn ? 'jednolity' : 'wzor', (id) => {
+      const naN = naNapisie();            // pigułka „Napis” zmienia numer razem z liczbą części — zapamiętana przed zmianą
       zmien(() => {
         const cc = rower.wyglad.kolor;    // stan z chwili dotknięcia, nie z chwili rysowania panelu
         if (id === 'jednolity') { pamiec[cc.wzor] = cc.barwy; rower.wyglad = { ...rower.wyglad, kolor: { ...cc, wzor: 'jednolity', barwy: [jednolita] } }; }
-        else { const wz = S.wzor(ostatniWzor) || S.WZORY[0]; rower.wyglad = { ...rower.wyglad, kolor: { ...cc, wzor: wz.id, barwy: (pamiec[wz.id] || wz.barwy).slice() } }; slot = 0; }
+        else { const wz = S.wzor(ostatniWzor) || S.WZORY[0]; rower.wyglad = { ...rower.wyglad, kolor: { ...cc, wzor: wz.id, barwy: (pamiec[wz.id] || wz.barwy).slice() } }; }
+        slot = naN ? czesciMalowania().length : 0;
       }, 'rk-wej');
       przerysujPanel('[data-w="' + (id === 'jednolity' ? 'jednolity' : 'wzor') + '"]');
     }, 'rk-tryb'));
-    if (jedn) {
-      k.append(naglowek('Kolor ramy', S.nazwaBarwy(c.barwy[0])));
-      k.append(paleta(c.barwy[0], (hex, naZywo) => {
-        jednolita = hex;
-        zmien(() => { rower.wyglad = { ...rower.wyglad, kolor: { ...rower.wyglad.kolor, barwy: [hex] } }; });
-        if (!naZywo) przerysujPanel(`.rk-paleta [data-w="${S.PALETA.some((p) => p.hex === hex) ? hex : 'wlasny'}"]`);
-      }, 'Kolor ramy'));
-    } else {
-      const wz = S.wzor(c.wzor);
-      const g = h('div', { class: 'rk-siatka wzory', role: 'radiogroup', 'aria-label': 'Wzór' });
+    let wzory = null;
+    if (!jedn) {
+      wzory = h('div', { class: 'rk-siatka wzory', role: 'radiogroup', 'aria-label': 'Wzór' });
       S.WZORY.forEach((w) => {
         const barwy = w.id === c.wzor ? c.barwy : (pamiec[w.id] || w.barwy);
         const b = kafel(w.id, w.id === c.wzor, null, w.nazwa, `${w.czesci.length} ${w.czesci.length === 1 ? 'kolor' : w.czesci.length < 5 ? 'kolory' : 'kolorów'}`);
         b.firstChild.innerHTML = S.svgProbki({ wzor: w.id, barwy, wykonczenie: c.wykonczenie }, `rk-w-${w.id}`);
-        g.append(b);
+        wzory.append(b);
       });
-      grupa(g, (id) => {
+      grupa(wzory, (id) => {
         if (id === rower.wyglad.kolor.wzor) return;
-        const cc = rower.wyglad.kolor; pamiec[cc.wzor] = cc.barwy;
-        const nw = S.wzor(id); ostatniWzor = id; slot = 0;
+        const cc = rower.wyglad.kolor, naN = naNapisie(); pamiec[cc.wzor] = cc.barwy;
+        const nw = S.wzor(id); ostatniWzor = id;
         zmien(() => { rower.wyglad = { ...rower.wyglad, kolor: { ...cc, wzor: id, barwy: (pamiec[id] || nw.barwy).slice() } }; }, 'rk-wej');
+        slot = naN ? czesciMalowania().length : 0;      // napis zostaje napisem, część malowania wraca do pierwszej
         przerysujPanel(`.rk-siatka.wzory [data-w="${id}"]`);
       });
-      k.append(naglowek('Wzór', wz.nazwa), g);
-      // części wzoru: pigułka zaznacza część, paleta pod spodem ustawia jej barwę
-      slot = Math.min(slot, wz.czesci.length - 1);
-      const sl = h('div', { class: 'rk-sloty', role: 'radiogroup', 'aria-label': 'Część wzoru' },
-        wz.czesci.map((nazwa, i) => h('button', { type: 'button', role: 'radio', 'data-w': String(i), 'aria-checked': String(i === slot), tabindex: i === slot ? '0' : '-1' },
-          h('i', { class: 'rk-slot-kolko', style: `background:${c.barwy[i]}`, 'aria-hidden': 'true' }), h('span', { text: nazwa }))));
-      grupa(sl, (w) => { slot = +w; przerysujPanel(`.rk-sloty [data-w="${w}"]`); });
-      k.append(naglowek('Kolory wzoru', `${wz.czesci[slot]} · ${S.nazwaBarwy(c.barwy[slot])}`), sl);
-      k.append(paleta(c.barwy[slot], (hex, naZywo) => {
-        zmien(() => { const b = rower.wyglad.kolor.barwy.slice(); b[slot] = hex; rower.wyglad = { ...rower.wyglad, kolor: { ...rower.wyglad.kolor, barwy: b } }; });
-        if (!naZywo) przerysujPanel(`.rk-paleta [data-w="${S.PALETA.some((p) => p.hex === hex) ? hex : 'wlasny'}"]`);
-        else odswiezProbke();
-      }, `Kolor części: ${wz.czesci[slot]}`));
+      k.append(naglowek('Wzór', S.wzor(c.wzor).nazwa), wzory);
     }
-    k.append(naglowek('Wykończenie'), segment('Wykończenie', S.WYKONCZENIA.map((x) => ({ ...x, ikona: { polysk: 'sparkle', mat: 'circle', metalik: 'drop-half' }[x.id] })), c.wykonczenie, (id) => {
+    const czesci = czesciMalowania();
+    slot = Math.min(slot, czesci.length);
+    const sl = h('div', { class: 'rk-sloty', role: 'radiogroup', 'aria-label': 'Co malujesz' },
+      [...czesci, 'Napis'].map((nazwa, i) => h('button', { type: 'button', role: 'radio', 'data-w': String(i), 'aria-checked': String(i === slot), tabindex: i === slot ? '0' : '-1', class: i === czesci.length ? 'rk-slot-napis' : null },
+        h('i', { class: 'rk-slot-kolko', 'aria-hidden': 'true' }), h('span', { text: nazwa }))));
+    const nagl = naglowek('Kolory', '');
+    const paletaSlotu = () => paleta(barwaSlotu(), (v, naZywo) => {
+      if (naNapisie()) zmien(() => { rower.wyglad = { ...rower.wyglad, napis: v }; });
+      else if (jedn) { jednolita = v; zmien(() => { rower.wyglad = { ...rower.wyglad, kolor: { ...rower.wyglad.kolor, barwy: [v] } }; }); }
+      else zmien(() => { const b = rower.wyglad.kolor.barwy.slice(); b[slot] = v; rower.wyglad = { ...rower.wyglad, kolor: { ...rower.wyglad.kolor, barwy: b } }; });
+      if (!naZywo) zaznaczPalete(pal, v);
+      odswiez();
+    }, '', naNapisie());
+    let pal = paletaSlotu();
+    grupa(sl, (w) => {
+      const byl = naNapisie(); slot = +w; zaznacz(sl, w);
+      if (byl !== naNapisie()) { const nowa = paletaSlotu(); pal.replaceWith(nowa); pal = nowa; }   // Auto i Brak tylko przy napisie
+      else zaznaczPalete(pal, barwaSlotu());
+      odswiez();
+    });
+    const wyk = segment('Wykończenie', S.WYKONCZENIA.map((x) => ({ ...x, ikona: { polysk: 'sparkle', mat: 'circle', metalik: 'drop-half' }[x.id] })), c.wykonczenie, (id) => {
       zmien(() => { rower.wyglad = { ...rower.wyglad, kolor: { ...rower.wyglad.kolor, wykonczenie: id } }; });
-      przerysujPanel(`.rk-wyk [data-w="${id}"]`);
-    }, 'rk-wyk'));
+      odswiez(true);
+    }, 'rk-wyk');
+    k.append(nagl, sl, pal, naglowek('Wykończenie'), wyk);
+
+    // odświeżenie w miejscu: kółka pigułek, nagłówek, opis palety, próbka wybranego wzoru (przy wykończeniu — wszystkie)
+    function odswiez(wszystkieProbki) {
+      const w = rower.wyglad, cz = czesciMalowania();
+      sl.querySelectorAll('[data-w]').forEach((b) => {
+        const i = +b.dataset.w, ko = b.querySelector('.rk-slot-kolko'), v = i < cz.length ? w.kolor.barwy[i] : w.napis;
+        ko.classList.toggle('brak', v === 'brak');
+        ko.style.background = v === 'brak' ? '' : i < cz.length ? v : S.barwaNapisu(w);
+      });
+      nagl.lastChild.textContent = `${nazwaSlotu()} · ${nazwaWartosci(barwaSlotu())}`;
+      pal.setAttribute('aria-label', naNapisie() ? 'Kolor napisu' : `Kolor części: ${nazwaSlotu()}`);
+      if (wzory) wzory.querySelectorAll('[data-w]').forEach((b) => {
+        if (!wszystkieProbki && b.dataset.w !== w.kolor.wzor) return;
+        const barwy = b.dataset.w === w.kolor.wzor ? w.kolor.barwy : (pamiec[b.dataset.w] || S.wzor(b.dataset.w).barwy);
+        b.querySelector('.rk-opcja-rys').innerHTML = S.svgProbki({ wzor: b.dataset.w, barwy, wykonczenie: w.kolor.wykonczenie }, `rk-w-${b.dataset.w}`);
+      });
+    }
+    odswiez();
   }
   let ostatniWzor = 'gwiazdy';
-  // przy przeciąganiu w systemowym wyborze koloru odświeżamy tylko próbkę wybranego wzoru i kółko części — bez przebudowy panelu
-  function odswiezProbke() {
-    const c = rower.wyglad.kolor, b = el.panel.querySelector(`.rk-siatka.wzory [data-w="${c.wzor}"] .rk-opcja-rys`);
-    if (b) b.innerHTML = S.svgProbki(c, `rk-w-${c.wzor}`);
-    const k = el.panel.querySelector(`.rk-sloty [data-w="${slot}"] .rk-slot-kolko`); if (k) k.style.background = c.barwy[slot];
-  }
 
   const PANELE = { rama: panelRama, kola: panelKola, kolor: panelKolor };
   // przebudowa panelu bez animacji wejścia; fokus wraca na ten sam element w nowym drzewie
   function przerysujPanel(fokusNa) {
     const a = document.activeElement, mialFokus = a && el.panel.contains(a);
-    el.panel.replaceChildren(); PANELE[zakladka](el.panel);
+    const nowy = h('div'); PANELE[zakladka](nowy);       // budowa poza drzewem: panel nie bywa pusty nawet na chwilę
+    el.panel.replaceChildren(...nowy.childNodes);
     if (mialFokus && fokusNa) { const b = el.panel.querySelector(fokusNa); if (b) b.focus({ preventScroll: true }); }
   }
   function nowyPanel() {
     const p = h('div', { class: 'rk-panel', id: 'rk-panel', role: 'tabpanel', 'aria-labelledby': `rk-zak-${zakladka}` });
-    el.panel.replaceWith(p); el.panel = p;
     PANELE[zakladka](p);
+    el.panel.replaceWith(p); el.panel = p;
   }
   function ustawZakladke(id, fokus) {
     if (id !== zakladka) {
@@ -209,7 +249,33 @@
     const R = o.getBoundingClientRect(), wR = w.getBoundingClientRect(), zR = el.zak.getBoundingClientRect();
     const nakrywa = getComputedStyle(w).position === 'sticky' && wR.left < zR.right && wR.right > zR.left;
     const gora = nakrywa ? Math.max(R.top, wR.bottom) : R.top;
+    straz.y = null;                                       // przewinięcie celowe — straż go nie cofa
     if (zR.top < gora || zR.top > R.bottom - 60) o.scrollBy({ top: zR.top - gora, behavior: cichoRuch() ? 'auto' : 'smooth' });
+  }
+
+  // ═════════════════════════════ straż przewijania ═════════════════════════════
+  // Dotknięcie opcji nie może przewinąć okna. Safari na iPadzie skakało po stuknięciu do góry (zgłoszenie Fryderyka,
+  // 6.12.2026), a Chromium tego nie odtwarza — więc zamiast zgadywać przyczynę, pilnujemy skutku: scrollTop z chwili
+  // dotknięcia wraca na miejsce, jeśli zmienił się bez ruchu palca, kółka myszy czy klawiatury (do 0,8 s po dotknięciu).
+  // Celowe przewinięcie (pigułka podsumowania → zakładki) zdejmuje straż. Pole nazwy jest poza strażą: tam przewija klawiatura.
+  // Podpinane RAZ na kontenerze, który przeżywa kolejne otwarcia kreatora (wartownik dataset).
+  const straz = { y: null, do: 0 };
+  function pilnujPrzewijania(o) {
+    if (!o || o.dataset.rkStraz) return;
+    o.dataset.rkStraz = '1';
+    o.addEventListener('pointerdown', (e) => {
+      straz.y = null;
+      if (!form || !form.isConnected || !form.contains(e.target) || e.target.closest('input')) return;
+      straz.y = o.scrollTop; straz.do = performance.now() + 800;      // zegar monotoniczny: nie skacze ze zmianą czasu
+    }, true);
+    const reka = () => { straz.y = null; };
+    ['pointercancel', 'touchmove', 'wheel', 'keydown'].forEach((t) => o.addEventListener(t, reka, { passive: true, capture: true }));
+    const przywroc = () => {
+      if (straz.y === null || performance.now() > straz.do || Math.abs(o.scrollTop - straz.y) <= 1) return;
+      o.scrollTop = straz.y;
+    };
+    o.addEventListener('scroll', przywroc, { passive: true });
+    o.addEventListener('click', () => { przywroc(); requestAnimationFrame(przywroc); });   // po obsłudze opcji, przed malowaniem
   }
 
   // ═════════════════════════════ nazwa ═════════════════════════════
@@ -227,16 +293,17 @@
   // ═════════════════════════════ losowanie ═════════════════════════════
   function losuj() {
     const los = (t) => t[Math.floor(Math.random() * t.length)];
-    const c = rower.wyglad.kolor; if (c.wzor !== 'jednolity') pamiec[c.wzor] = c.barwy;
+    const c = rower.wyglad.kolor, naN = naNapisie(); if (c.wzor !== 'jednolity') pamiec[c.wzor] = c.barwy;
     let kolor;
     if (Math.random() < 0.4) { jednolita = los(S.PALETA).hex; kolor = { wzor: 'jednolity', barwy: [jednolita], wykonczenie: los(S.WYKONCZENIA).id }; }
     else {
       const wz = los(S.WZORY), b = [];
       wz.czesci.forEach(() => { let x; do { x = los(S.PALETA).hex; } while (b.includes(x)); b.push(x); });
       kolor = { wzor: wz.id, barwy: wz.id === 'moro' ? wz.barwy.slice() : b, wykonczenie: los(S.WYKONCZENIA).id };
-      ostatniWzor = wz.id; slot = 0;
+      ostatniWzor = wz.id;
     }
-    zmien(() => { rower.wyglad = { rama: los(S.RAMY).id, kola: los(S.KOLA).id, kolor }; }, 'rk-wej');
+    zmien(() => { rower.wyglad = { ...rower.wyglad, rama: los(S.RAMY).id, kola: los(S.KOLA).id, kolor }; }, 'rk-wej');   // napis zostaje, jak nazwa
+    slot = naN ? czesciMalowania().length : 0;
     przerysujPanel();
   }
 
@@ -244,6 +311,7 @@
   K.otworz = (f, r, poZm) => {
     form = f; poZmianie = poZm || (() => {});
     rower = { ...S.kopia(r), wyglad: S.wygladRoweru(r) };
+    poczatek = S.kopia(rower);
     start = odcisk({ nazwa: S.oczyscNazwe(rower.nazwa), rodzaj: rower.rodzaj, wyglad: rower.wyglad });
     pamiec = {}; slot = 0; zakladka = 'rama'; nazwaDotknieta = false; wpisano = false;
     const c = rower.wyglad.kolor;
@@ -284,6 +352,7 @@
     // osłona: przyklejona scena ma zaokrąglone rogi — bez białego podkładu prześwitywałyby przez nie opcje
     form.replaceChildren(h('div', { class: 'rk' }, rodzaj, h('div', { class: 'rk-uklad' }, h('div', { class: 'rk-scena-w' }, el.scena), opcje)));
     nowyPanel();
+    pilnujPrzewijania(form.closest('.tp-okno-tresc'));
 
     // zdarzenia
     el.zak.addEventListener('click', (e) => { const b = e.target.closest('[data-zak]'); if (b) ustawZakladke(b.dataset.zak); });
@@ -311,7 +380,19 @@
     requestAnimationFrame(ustawPasek);
   };
 
-  // „Zapisz”: sprawdza nazwę; zwraca { ok, id, zmiany, trwale }
+  // „Zapisz” najpierw sprawdza nazwę (zła — błąd pod polem, fokus w polu, okienka nie ma), potem pyta (app.js)
+  K.sprawdz = () => {
+    const blad = S.sprawdzNazwe(el.nazwa.value);
+    nazwaDotknieta = true; bladNazwy(blad);
+    if (blad) { el.nazwa.focus(); return false; }
+    return true;
+  };
+  // do okienka zapisu: rower sprzed wejścia i rower z wyborami (oba do narysowania) oraz co się zmieniło
+  K.przedPo = () => {
+    const s = stan();
+    return { teraz: poczatek, nowy: { ...rower, nazwa: s.nazwa }, wyglad: odcisk(s.wyglad) !== odcisk(poczatek.wyglad), nazwa: s.nazwa !== S.oczyscNazwe(poczatek.nazwa) };
+  };
+  // „Tak, zapisz”: zwraca { ok, id, zmiany, trwale }
   K.zapisz = () => {
     const blad = S.sprawdzNazwe(el.nazwa.value);
     nazwaDotknieta = true; bladNazwy(blad);

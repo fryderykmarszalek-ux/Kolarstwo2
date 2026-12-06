@@ -47,18 +47,20 @@
       { tylna: 410, opuszczenie: 70, katSiodla: 73.5, rura: 500, katGlowki: 72.5, glowka: 140, stack: 560, reach: 386, offset: 45, podkladki: 10, mostek: { typ: 'zintegrowany', dl: 110, kat: 2 } },
       { gr: 46, dl: 50, ps: 30, st: 52, ty: 22, wi: 20, wd: 30 },
       { tylne: 'belka', podsiodlowa: 'brak', widelec: 'prosty', hamulce: 'tarczowe' }),
-    R('kratownica', 'Kratownica', 'Sztywność',
-      { tylna: 408, opuszczenie: 72, katSiodla: 74, rura: 500, katGlowki: 72.5, glowka: 150, stack: 560, reach: 382, offset: 45, podkladki: 15, mostek: { typ: 'zwykly', dl: 110, kat: 4 } },
-      { gr: 30, dl: 42, ps: 32, st: 48, ty: 21, wi: 14, wd: 27 },
-      { tylne: 'przeskok', podsiodlowa: 'zwykla', widelec: 'prosty', hamulce: 'tarczowe' }),
-    R('poscig', 'Pościg', 'Czasówka',
-      { tylna: 400, opuszczenie: 64, katSiodla: 76, rura: 565, katGlowki: 74, glowka: 90, stack: 462, reach: 430, offset: 40, kolaP: 571, podkladki: 0, mostek: { typ: 'zintegrowany', dl: 120, kat: -4 } },
-      { gr: 34, dl: 50, ps: 42, st: 48, ty: 24, wi: 16, wd: 30 },
-      { tylne: 'opuszczone', wysTylnych: 0.55, podsiodlowa: 'wyciecie', widelec: 'prosty', hamulce: 'tarczowe', aero: true }),
     R('taran', 'Taran', 'Moc',
       { tylna: 403, opuszczenie: 70, katSiodla: 73.5, rura: 490, katGlowki: 73.5, glowka: 135, stack: 540, reach: 392, offset: 45, podkladki: 0, mostek: { typ: 'zwykly', dl: 120, kat: -8 } },
       { gr: 40, dl: 64, ps: 46, st: 60, ty: 30, wi: 19, wd: 34 },
       { tylne: 'opuszczone', wysTylnych: 0.6, podsiodlowa: 'zwykla', widelec: 'prosty', hamulce: 'tarczowe', kanty: true }),
+    // dwie czasówki (6.12.2026, prośba Fryderyka): kokpit TT — podstawa, podkładki pod przedramiona, przedłużki — liczony z ramy
+    // (stack, reach, mostek), nie z ustawienia szosy; przód 700c, więc przedłużki idą nad oponą, a nie w nią
+    R('poscig', 'Pościg', 'Czasówka',
+      { tylna: 400, opuszczenie: 70, katSiodla: 78, rura: 545, katGlowki: 73, glowka: 95, stack: 478, reach: 432, offset: 45, podkladki: 0, mostek: { typ: 'zintegrowany', dl: 70, kat: -8 } },
+      { gr: 36, dl: 56, ps: 48, st: 64, ty: 26, wi: 16, wd: 36 },
+      { tylne: 'opuszczone', wysTylnych: 0.4, podsiodlowa: 'wyciecie', widelec: 'prosty', hamulce: 'tarczowe', aero: true, kokpit: { pady: 58, przedluzki: 300, zadarcie: 22 } }),
+    R('klinga', 'Klinga', 'Triathlon',
+      { tylna: 405, opuszczenie: 72, katSiodla: 80, rura: 500, katGlowki: 72.5, glowka: 130, stack: 535, reach: 420, offset: 45, podkladki: 10, mostek: { typ: 'zintegrowany', dl: 70, kat: -2 } },
+      { gr: 42, dl: 60, ps: 54, st: 60, ty: 32, wi: 0, wd: 36 },
+      { tylne: 'brak', podsiodlowa: 'wyciecie', widelec: 'prosty', hamulce: 'tarczowe', aero: true, bento: true, kokpit: { pady: 92, przedluzki: 280, zadarcie: 46, bidon: true } }),
   ];
 
   // ───── koła: 10 zestawów (przód + tył) ─────
@@ -115,6 +117,7 @@
     rama: rower && rower.rodzaj === 'trenazer' ? 'piorko' : 'maraton',
     kola: 'lekkie24',
     kolor: { wzor: 'jednolity', barwy: [rower && S.RODZAJE[rower.rodzaj] ? S.RODZAJE[rower.rodzaj].kolor : '#0EA597'], wykonczenie: 'polysk' },
+    napis: 'auto',
   });
   // zepsuty albo obcy wpis wraca do wartości domyślnej — pole po polu, żeby jedna zła liczba nie kasowała reszty
   S.normujWyglad = (w, rower) => {
@@ -126,6 +129,7 @@
       rama: S.RAMY.some((r) => r.id === o.rama) ? o.rama : d.rama,
       kola: S.KOLA.some((r) => r.id === o.kola) ? o.kola : d.kola,
       kolor: { wzor: wz ? wz.id : 'jednolity', barwy, wykonczenie: S.WYKONCZENIA.some((x) => x.id === k.wykonczenie) ? k.wykonczenie : 'polysk' },
+      napis: o.napis === 'brak' ? 'brak' : HEX.test(o.napis) ? o.napis.toUpperCase() : 'auto',
     };
   };
   S.wygladRoweru = (rower) => S.normujWyglad(rower && rower.wyglad, rower);
@@ -198,12 +202,12 @@
     P.rG = mul(sd, g.rura);
     P.ttT = mul(sd, g.rura - 22); P.ttP = add(P.glG, mul(d, 24));
     P.dtP = add(P.glD, mul(d, -30));
-    // tylne widełki górne: do szczytu rury podsiodłowej, opuszczone niżej albo „przeskakujące” na rurę górną
-    P.ssG = st.tylne === 'przeskok' ? lerp(P.ttT, P.ttP, 0.2)
-      : st.tylne === 'opuszczone' || st.tylne === 'fala' ? mul(sd, g.rura * (st.wysTylnych || 0.55)) : mul(sd, g.rura - 48);
+    // tylne widełki górne: do szczytu rury podsiodłowej albo opuszczone niżej (Klinga i Igrek nie mają ich wcale)
+    P.ssG = st.tylne === 'opuszczone' || st.tylne === 'fala' ? mul(sd, g.rura * (st.wysTylnych || 0.55)) : mul(sd, g.rura - 48);
     // ustawienie zawodnika: wysokość siodła wzdłuż osi rury podsiodłowej, cofnięcie nosa siodła
     P.siodlo = mul(sd, u.siodlo);
-    P.nos = [-u.cofniecie, P.siodlo[1]];
+    // czasówka: stromy kąt siodła przesuwa siodło do przodu — nos ~13 cm przed zaciskiem, nie w punkcie z ustawienia szosy
+    P.nos = st.kokpit ? [P.siodlo[0] + 128, P.siodlo[1]] : [-u.cofniecie, P.siodlo[1]];
     // kokpit z modelu ramy: podkładki → zacisk mostka → kierownica
     const m = g.mostek, km = rad(m.kat);
     if (m.typ === 'wypust') {
@@ -219,7 +223,15 @@
     P.zebatka = 104; P.kaseta = 52;
     P.lancG = [add(P.bb, [6, P.zebatka]), add(P.tyl, [0, P.kaseta])];
     P.przerz = [add(P.tyl, [14, -46]), add(P.tyl, [30, -98])];
-    P.licznik = add(P.kier, [62, 9]);
+    P.licznik = add(P.kier, [62, 9]); P.licznikM = P.kier;
+    // kokpit TT: P.kier to środek podstawy; nad nią podkładki (pady), od nich przedłużki zadarte na końcu
+    if (st.kokpit) {
+      const k = st.kokpit;
+      P.pad = add(P.kier, [-8, k.pady]);
+      P.ext0 = add(P.pad, [-34, 6]); P.ext1 = add(P.pad, [k.przedluzki - 74, 6]); P.ext2 = add(P.pad, [k.przedluzki, 6 + k.zadarcie]);
+      if (k.bidon) { P.licznik = add(P.ext1, [-96, 24]); P.licznikM = add(P.ext1, [-96, 0]); }
+      else { P.licznik = add(P.kier, [72, 26]); P.licznikM = add(P.kier, [60, 4]); }
+    }
     return { g, st, P, d, n, sd, u };
   };
 
@@ -248,7 +260,7 @@
     if (st.tylne === 'fala') {
       const v = sub(P.ssG, P.tyl), p = jedn(prost(v));
       T.push({ k: 'wi', d: C(P.tyl, add(lerp(P.tyl, P.ssG, 0.33), mul(p, 26)), add(lerp(P.tyl, P.ssG, 0.66), mul(p, -26)), P.ssG), w: r.wi });
-    } else if (st.tylne !== 'belka') T.push({ k: 'wi', d: Lp(P.tyl, P.ssG), w: r.wi });
+    } else if (st.tylne !== 'belka' && st.tylne !== 'brak') T.push({ k: 'wi', d: Lp(P.tyl, P.ssG), w: r.wi });
     // rura podsiodłowa (albo maszt; Igrek nie ma jej wcale)
     if (st.podsiodlowa !== 'brak') {
       const szczyt = st.podsiodlowa === 'maszt' ? mul(sd, G.u.siodlo - 62) : P.rG;
@@ -371,6 +383,14 @@
     return c[0];
   };
 
+  // barwa napisu z nazwą roweru: 'auto' — z kontrastu z lakierem pod napisem (przy karbonie — barwa akcentu), 'brak' — bez
+  // napisu (null), inaczej wybrana barwa. Kreator pokazuje tę samą barwę w kółku pigułki „Napis”
+  S.barwaNapisu = (w) => {
+    if (w.napis === 'brak') return null;
+    if (HEX.test(w.napis)) return w.napis;
+    return w.kolor.wzor === 'karbon' ? w.kolor.barwy[0] : kontrast(S.barwaPodNapisem(w.kolor));
+  };
+
   // ═════════════════════════════ koła ═════════════════════════════
   const BARWY_KOL = { karbon: { obr: '#1E2229', blask: '#3B414D', szpr: '#2A2F38', piasta: '#3A404C' }, alu: { obr: '#262A32', blask: '#555D6B', szpr: '#2E333D', piasta: '#8C96A8' }, 'alu-srebrne': { obr: '#B9C1CC', blask: '#E3E8EE', szpr: '#C3CAD5', piasta: '#AEB6C3' } };
   // kolo o środku c, promieniu obręczy Rob; m — opis koła z S.KOLA (przód albo tył); akcent — barwa naklejek
@@ -463,6 +483,34 @@
     const B = P.kier, q = (dx, dy) => pt(add(B, [dx, dy]));
     return `M${q(40, 10)}C${q(54, 34)} ${q(84, 38)} ${q(98, 18)}C${q(106, 6)} ${q(100, -12)} ${q(88, -16)}C${q(72, -8)} ${q(56, -2)} ${q(40, 10)}Z`;
   }
+  // kokpit czasowy z boku: podstawa (rogi z klamkami w dół), podpórki, podkładki pod przedramiona, przedłużki zadarte na końcu;
+  // przy triathlonie bidon między przedłużkami (z rurką do picia) — rysowany pod nimi, żeby przedłużka szła po wierzchu
+  function kokpitTT(P, k) {
+    const B = P.kier, q = (dx, dy) => pt(add(B, [dx, dy])), o = [];
+    o.push(`<path d="M${q(-18, 0)}L${q(58, 0)}Q${q(102, 0)} ${q(114, -32)}" fill="none" stroke="${C1}" stroke-width="24" stroke-linecap="round"/>`);
+    o.push(linia(add(B, [112, -28]), add(B, [122, -64]), `stroke="${C2}" stroke-width="12" stroke-linecap="round"`));
+    o.push(linia(add(B, [-8, 10]), add(P.pad, [0, -4]), `stroke="${C1}" stroke-width="28"`));
+    for (let y = 26; y < k.pady - 12; y += 16) o.push(linia(add(B, [-22, y]), add(B, [6, y]), 'stroke="#3A4356" stroke-width="3"'));
+    if (k.bidon) {
+      const x0 = P.pad[0] + 52, y0 = P.ext1[1];
+      o.push(`<rect x="${f1(x0)}" y="${f1(-y0 - 4)}" width="170" height="50" rx="22" fill="#3A4356"/>`);
+      o.push(`<rect x="${f1(x0 + 8)}" y="${f1(-y0 + 30)}" width="154" height="8" rx="4" fill="#56607A"/>`);
+      o.push(`<path d="M${pt([x0 + 150, y0 + 4])}Q${pt([x0 + 150, y0 + 60])} ${pt([x0 + 96, y0 + 74])}" fill="none" stroke="#56607A" stroke-width="7" stroke-linecap="round"/>`);
+    }
+    o.push(`<path d="M${pt(P.ext0)}L${pt(P.ext1)}Q${pt(add(P.ext1, [48, 0]))} ${pt(P.ext2)}" fill="none" stroke="${C1}" stroke-width="17" stroke-linecap="round"/>`);
+    o.push(kolo(P.ext2, 9, `fill="${C2}"`));
+    o.push(`<rect x="${f1(P.pad[0] - 60)}" y="${f1(-P.pad[1] - 18)}" width="106" height="20" rx="9" fill="#2A3140"/>`);
+    o.push(`<rect x="${f1(P.pad[0] - 54)}" y="${f1(-P.pad[1] - 17)}" width="94" height="6" rx="3" fill="#56607A" opacity=".6"/>`);
+    return `<g class="rk-kokpit-tt">${o.join('')}</g>`;
+  }
+  // bento (Klinga): schowek na jedzenie na rurze górnej, tuż za mostkiem
+  function bento(G, rm) {
+    const P = G.P, u = jedn(sub(P.ttP, P.ttT)), up = prost(u), w = rm.rury.gr / 2 - 4;
+    const a = add(lerp(P.ttT, P.ttP, 0.64), mul(up, w)), b = add(lerp(P.ttT, P.ttP, 0.9), mul(up, w));
+    const c = add(b, add(mul(up, 40), mul(u, -10))), d = add(a, mul(up, 44));
+    return `<path d="M${pt(a)}L${pt(b)}L${pt(c)}L${pt(d)}Z" fill="${C1}" stroke="${C1}" stroke-width="12" stroke-linejoin="round"/>`
+      + linia(add(d, mul(up, -6)), add(c, mul(up, -6)), `stroke="#56607A" stroke-width="3" stroke-dasharray="6 4"`);
+  }
   function trenazer(P) {
     const t = P.tyl, z = P.ziemia, q = (x, y) => pt([x, y]);
     const k0 = [t[0] - 22, t[1] + 6], kd = [t[0] + 4, z + 20];
@@ -482,8 +530,8 @@
     S.RAMY.forEach((rm) => {
       const P = S.geometriaRamy(rm, u).P;
       x0 = Math.min(x0, P.tyl[0] - P.RT - (naTrenazerze ? 40 : 0) - 30);
-      x1 = Math.max(x1, P.przod[0] + P.RP + 30, P.kier[0] + 120);
-      y1 = Math.max(y1, P.siodlo[1] + 30, P.kier[1] + 40);
+      x1 = Math.max(x1, P.przod[0] + P.RP + 30, P.kier[0] + 120, P.ext2 ? P.ext2[0] + 40 : -Infinity);
+      y1 = Math.max(y1, P.siodlo[1] + 30, P.kier[1] + 40, P.pad ? P.pad[1] + 70 : -Infinity);
       y0 = Math.min(y0, P.ziemia - 26);
     });
     return (obszary[k] = [x0, -y1, x1 - x0, y1 - y0]);
@@ -528,7 +576,7 @@
     // sztyca albo maszt z nasadką, siodło
     if (st.podsiodlowa === 'maszt' || st.podsiodlowa === 'brak') {
       out.push(linia(mul(G.sd, G.u.siodlo - 70), add(P.siodlo, mul(G.sd, -14)), `stroke="${C1}" stroke-width="${f1(rm.rury.ps * 0.86)}" stroke-linecap="round"`));
-    } else out.push(linia(P.rG, add(P.siodlo, mul(G.sd, -26)), `stroke="${st.chrom ? CHROM : C2}" stroke-width="${st.chrom ? 20 : 26}" stroke-linecap="round"`));
+    } else out.push(linia(P.rG, add(P.siodlo, mul(G.sd, -26)), `stroke="${st.chrom ? CHROM : C2}" stroke-width="${st.chrom ? 20 : st.kokpit ? 34 : 26}" stroke-linecap="round"`));
     out.push(`<path d="${siodloSciezka(P)}" fill="${st.skora ? '#6B4A2E' : C1}"/>`);
     // RAMA: obrys, malowanie pod maską, światło wykończenia, cień dolnej krawędzi
     out.push(`<g fill="none" stroke="rgba(15,20,30,.28)" ${kap}>${kreski(null, 4)}</g>`);
@@ -568,21 +616,26 @@
       out.push(linia(st.amortyzator ? add(P.glG, mul(G.d, -32)) : P.glG, P.podkl, `stroke="${C2}" stroke-width="40"`));
       out.push(linia(P.mostek, P.kier, `stroke="${mst.typ === 'zintegrowany' ? C1 : C2}" stroke-width="${mst.typ === 'zintegrowany' ? 36 : 30}" stroke-linecap="round"`));
     }
-    const tasma = st.skora ? '#6B4A2E' : C1;
-    out.push(`<path d="${kierownicaSciezka(P)}" fill="none" stroke="${tasma}" stroke-width="${mst.typ === 'zintegrowany' ? 28 : 25}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    out.push(`<path d="${klamka(P)}" fill="${C1}"/>`);
-    out.push(`<path d="M${pt(add(P.kier, [92, -8]))}C${pt(add(P.kier, [98, -50]))} ${pt(add(P.kier, [94, -88]))} ${pt(add(P.kier, [78, -112]))}" fill="none" stroke="${C2}" stroke-width="9" stroke-linecap="round"/>`);
+    if (st.kokpit) out.push(kokpitTT(P, st.kokpit));
+    else {
+      const tasma = st.skora ? '#6B4A2E' : C1;
+      out.push(`<path d="${kierownicaSciezka(P)}" fill="none" stroke="${tasma}" stroke-width="${mst.typ === 'zintegrowany' ? 28 : 25}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      out.push(`<path d="${klamka(P)}" fill="${C1}"/>`);
+      out.push(`<path d="M${pt(add(P.kier, [92, -8]))}C${pt(add(P.kier, [98, -50]))} ${pt(add(P.kier, [94, -88]))} ${pt(add(P.kier, [78, -112]))}" fill="none" stroke="${C2}" stroke-width="9" stroke-linecap="round"/>`);
+    }
+    if (st.bento) out.push(bento(G, rm));
     if (rower.licznik) {
-      out.push(linia(P.kier, add(P.kier, [64, 8]), `stroke="${C2}" stroke-width="10" stroke-linecap="round"`));
+      out.push(linia(P.licznikM, P.licznik, `stroke="${C2}" stroke-width="10" stroke-linecap="round"`));
       out.push(`<rect x="${f1(P.licznik[0] - 36)}" y="${f1(-P.licznik[1] - 9)}" width="72" height="20" rx="6" fill="${C1}" transform="rotate(-6 ${f1(P.licznik[0])} ${f1(-P.licznik[1])})"/>`);
     }
     // nazwa na rurze dolnej — barwa z kontrastu z lakierem pod napisem
-    const napis = o.napis === false ? '' : S.oczyscNazwe(rower.nazwa);
+    const barwa = S.barwaNapisu(w), napis = o.napis === false || !barwa ? '' : S.oczyscNazwe(rower.nazwa);
     if (napis) {
       const dl = dlug(sub(P.dtP, P.bb)) * 0.7, zn = Array.from(napis).length;
       const fs = Math.max(8, Math.min(rm.rury.dl * 0.5, dl / (zn * 0.66)));
-      const barwa = kol.wzor === 'karbon' ? kol.barwy[0] : kontrast(S.barwaPodNapisem(kol));
-      const obw = kol.wzor === 'jednolity' || kol.wzor === 'gradient' ? '' : ` stroke="${barwa === '#FFFFFF' ? '#121826' : '#FFFFFF'}" stroke-width="${f1(fs * 0.22)}" stroke-linejoin="round" paint-order="stroke"`;
+      // obwódka tylko na wzorach pstrych, w barwie przeciwnej do napisu; na gładkim lakierze barwa wybrana ręcznie zostaje
+      // taka, jak wybrana — napis w kolorze ramy to świadomy wybór (stealth), nie błąd do poprawiania
+      const obw = kol.wzor === 'jednolity' || kol.wzor === 'gradient' ? '' : ` stroke="${kontrast(barwa)}" stroke-width="${f1(fs * 0.22)}" stroke-linejoin="round" paint-order="stroke"`;
       out.push(`<text class="rk-napis" font-family="Plus Jakarta Sans, -apple-system, sans-serif" font-weight="800" font-size="${f1(fs)}" letter-spacing="${f1(fs * 0.05)}" fill="${barwa}"${obw} dy="${f1(fs * 0.36)}"><textPath href="#${id}-dt" startOffset="50%" text-anchor="middle">${esc(napis.toLocaleUpperCase('pl'))}</textPath></text>`);
     }
     // napęd: łańcuch dolny, przerzutka, zębatki, korba

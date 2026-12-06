@@ -25,6 +25,15 @@ Do 5.12.2026 leżały tylko w pamięci jednej sesji czatu — przeniesione tu, �
 | `cialo.js`, `talia-sonda.js`, `waga-sonda.js`, `miara-*.js`, `podpisy*.js` | Budowa ciała i dziennik masy |
 | `kafle.js` | trzy kafle sekcji w oknie profilu, żywe rysunki |
 | `sprzet.js` | Sprzęt: zakładki A Garaż · B Części · C Wyposażenie na 4 urządzeniach (litery z klawiatury, usuwanie roweru z pytaniem i „Cofnij”, okienko „Dodaj rower”, przewijanie okna kółkiem nad kartami) + układ co 10 px od 320 do 1400; oczekiwane liczby liczone w sondzie z danych przykładowych przy zegarze 5.12.2026. `URZ=SE`, `SZER=320-400`, `TYLKO_MIARA=1` |
-| `kreator.js` | kreator roweru „Dostosuj rower” na 4 urządzeniach: wejście z karty (trenażer i „Dodaj rower” nieczynne), Zapisz / Anuluj / ‹ / Esc, ramy, koła, kolor i wzory (pamięć barw), nazwa (licznik, błędy, napis na rurze), Losuj, klawiatura, pigułki, zapis `k2.rowery`, przeładowanie, zepsuty zapis + układ co 10 px od 320 do 1400 (bez tolerancji na wielokropek; domyślna nazwa mieści się w polu). `JEDNO=1`, `URZ=SE`, `BEZ_MIARY=1` |
+| `kreator.js` | kreator roweru „Dostosuj rower” na 4 urządzeniach: wejście z karty (trenażer i „Dodaj rower” nieczynne), Zapisz / Anuluj / ‹ / Esc, ramy, koła, kolor i wzory (pamięć barw), nazwa (licznik, błędy, napis na rurze), Losuj, klawiatura, pigułki, zapis `k2.rowery`, przeładowanie, zepsuty zapis + układ co 10 px od 320 do 1400 (bez tolerancji na wielokropek; domyślna nazwa mieści się w polu). Od 6.12 (druga runda): geometria czasówek liczona w Node (kokpit nie wchodzi w oponę), napis Auto/Brak/barwa, okienko potwierdzenia zapisu (Nie, Esc, tło, Tak, teksty), znacznik „Niezapisane zmiany”, straż przewijania (emulowany skok Safari; kółko dalej przewija), aktualizacje panelu w miejscu. `JEDNO=1`, `URZ=SE`, `BEZ_MIARY=1`, `KAT=<katalog repo>` (skąd część Node czyta `rower-wyglad.js` — przy mutacji wskazać kopię) |
 | `urzadzenia.js` | przegląd 21 urządzeń |
 | `podglad-*.js` | zrzuty ekranu do obejrzenia |
+
+**Straż przewijania w kreatorze (6.12):** przez 0,8 s po dotknięciu opcji kreator cofa każde przewinięcie
+okna. Sonda, która po kliknięciu przewija programowo (`scrollTop`, `scrollIntoView`, najechanie Playwrighta
+na pole poza widokiem), musi najpierw odczekać **> 0,8 s** — inaczej straż cofnie jej ruch i kontrola
+skłamie.
+
+**Miejsce w polu `<input>` liczyć z pudełka** (`getBoundingClientRect().width` − ramka − padding), nie
+z `clientWidth`: Chromium podaje `clientWidth` pola tekstowego już bez paddingu, więc odjęcie go drugi raz
+daje fałszywy alarm (6.12.2026, `urodziny.js`). `<select>` i zwykłe bloki tego problemu nie mają.

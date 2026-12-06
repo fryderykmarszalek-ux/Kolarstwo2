@@ -95,7 +95,10 @@ const URZ = process.env.JEDNO ? URZ_ALL.slice(0, 1) : URZ_ALL;
     const dlugi = await p.evaluate(() => { const m = document.querySelector('#tp-ur-m'); m.value = '10'; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(m); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const d = document.querySelector('#tp-ur-d'), ds = getComputedStyle(d);
       return { tekst: c.measureText('Październik').width, miejsce: m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
-        dz: c.measureText('Dzień').width, dzM: d.clientWidth - parseFloat(ds.paddingLeft) - parseFloat(ds.paddingRight) }; });
+        dz: c.measureText('Dzień').width,
+        // szerokość z pudełka, nie z clientWidth: Chromium podaje clientWidth pola <input> już BEZ paddingu,
+        // więc odejmowanie go drugi raz zaniżało miejsce o 12 px (6.12.2026: 32 px zamiast prawdziwych 44)
+        dzM: d.getBoundingClientRect().width - parseFloat(ds.borderLeftWidth) - parseFloat(ds.borderRightWidth) - parseFloat(ds.paddingLeft) - parseFloat(ds.paddingRight) }; });
     T(dlugi.dz <= dlugi.dzM, `${nazwa}: podpowiedź „Dzień” mieści się w polu (${Math.round(dlugi.dz)} ≤ ${Math.round(dlugi.dzM)} px)`);
     T(dlugi.tekst <= dlugi.miejsce, `${nazwa}: „Październik” mieści się w polu (${Math.round(dlugi.tekst)} ≤ ${Math.round(dlugi.miejsce)} px)`);
     T(bl.length === 0, `${nazwa}: błędy JS ${bl.join(' ')}`);

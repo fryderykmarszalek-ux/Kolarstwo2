@@ -215,6 +215,21 @@ Projekt: `docs/kreator-roweru.md`. Na razie tylko szosa.
 - **Katalog w `rower-wyglad.js`, kod widoku nie zna modeli z nazwy:** 10 ram (każda z inną sylwetką),
   10 zestawów kół, 20 barw + „Własny”, 10 wzorów z częściami, wykończenie Połysk · Mat · Metalik.
   **Każdy wzór pamięta swoje barwy do zamknięcia kreatora**, jednolity — swoją barwę.
+- **Dwie czasówki (6.12, druga runda):** Pościg (TT, 700c) i Klinga (triathlon, bez tylnych widełek, bento,
+  bidon między przedłużkami). **Kratownica wypadła** (najsłabsza — Fryderyk kazał jedną przerobić).
+  Zapisana Kratownica → rama domyślna. Kokpit TT (`kokpitTT`) rysuje się **tylko** przy `st.kokpit`;
+  sonda pilnuje, że żaden kokpit nie wchodzi w przednią oponę.
+- **Napis na ramie:** `wyglad.napis` = `'auto'` (kontrast do barwy pod napisem) · `'brak'` · hex. W Kolorze
+  osobny slot „Napis” z kafelkami Auto i Brak.
+- **ZAPIS TYLKO PRZEZ „ZAPISZ” + OKIENKO.** Wybory zmieniają wyłącznie podgląd; stopka mówi „Niezapisane
+  zmiany”. „Zapisz” otwiera `#tp-pyt-wyglad` (Teraz → Nowy, „Poprzedni wygląd przepadnie”); Nie, Esc,
+  tło = nic się nie zapisuje. Pusta nazwa → błąd, bez okienka. ‹ / Anuluj / Esc porzucają szkic.
+- **NIE COFAĆ — straż przewijania:** Safari na iPadzie podskakiwało widokiem „na górę” przy każdym
+  dotknięciu (w Chromium nie do odtworzenia). Straż zapamiętuje `scrollTop` przy `pointerdown` w kreatorze
+  i przywraca go przez **0,8 s** (zegar `performance.now()`, nie `Date.now` — sondy zamrażają ten drugi);
+  palec, kółko, klawisz kasują straż. **Sonda przewijająca programowo po kliknięciu musi odczekać
+  > 0,8 s**, inaczej straż cofnie jej przewinięcie. Do tego wybory aktualizują panel **w miejscu**
+  (paleta, sloty, wykończenie bez przebudowy DOM), a przebudowa idzie na odłączonym węźle.
 - **Nazwa — najważniejsza, część sceny, nie zakładka.** 1–30 znaków: litery, cyfry, spacja, `- ' . / & +`.
   Błąd po wyjściu z pola, **ale tylko gdy coś w nim wpisano** (samo kliknięcie obok nie „dotyka” pola);
   znika na żywo. **Ołówek w spoczynku, licznik w tym samym miejscu przy pisaniu. Czcionka z szerokości
@@ -289,9 +304,11 @@ nic nie jest decyzją. **Danych zdrowotnych nigdy do repo** (publiczne).
 ## 5b. NA CZYM STANĘLIŚMY — 6.12.2026
 
 - **Zrobione:** okno profilu — edycja, zdjęcie, data, Budowa ciała (BMI, WHtR, dziennik masy), Strefy
-  (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru dla szosy** (6.12: rama, koła, kolor, nazwa).
+  (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru dla szosy** (6.12: rama, koła, kolor, nazwa;
+  druga runda: dwie czasówki, napis, zapis z potwierdzeniem, straż przewijania).
 - **Następny krok w Sprzęcie:** kreator **trenażera** („trenażerowe zrobimy zaraz”), potem „Dodaj rower”.
-- **Do sprawdzenia na iPadzie:** przewijanie kółkiem nad kartami; format pola daty w dzienniku.
+- **Do sprawdzenia na iPadzie:** czy kreator dalej skacze na górę (straż sprawdzona tylko w Chromium);
+  przewijanie kółkiem nad kartami; format pola daty w dzienniku.
 - **Otwarte pytania:** „Moc progowa” — okienko z wyliczonym progiem (jest) czy drugie pole do wpisania?
   TREK INDOOR 7,0 kg?
 - **Kierunki zaproponowane 5.12 (wybór jego):** 1) prawdziwe jazdy z `Kolarstwo/surowe/` (moja
