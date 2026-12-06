@@ -80,7 +80,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     // trenażer, rower smart, nowy rower (trzecia runda, 6.12.2026)
     await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-rys'); await sprawdz('kreator trenażera — trenażery');
     await klik('.rk-zak [data-zak="kola"]'); await sprawdz('kreator trenażera — przednie koło'); await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator trenażera — kolor');
-    await klik('.rk-rodzaj [data-w="smart"]'); await sprawdz('kreator — rower smart, modele'); await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator — rower smart, kolor');
+    await klik('.rk-zak [data-zak="trenazer"]'); await klik('.rk-siatka [data-w="smart-modul"]'); await sprawdz('kreator — Moduł w zakładce Trenażer'); await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator — rower smart, kolor');
     await klik('[type=submit]'); await sprawdz('kreator — okienko, trenażer → rower smart'); await klik('#tp-pyt-wyglad [data-odp="nie"]'); await klik('[data-akcja="anuluj"]');
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
     await klik('.sp-a-karta.aktywna .sp-a-dodaj'); await sprawdz('kreator — nowy rower'); await klik('[type=submit]'); await sprawdz('kreator — nowy rower bez nazwy');

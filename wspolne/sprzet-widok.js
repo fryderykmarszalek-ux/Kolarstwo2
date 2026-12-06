@@ -158,16 +158,30 @@
     k.append(h('div', { class: 'sp-a-karuzela' }, tor, lewo, prawo), kropki);
 
     let miejsce = naDodaj || !n ? n : Math.min(rower, n - 1);   // miejsce w karuzeli; przy zerze rowerów — samo okienko „Dodaj rower”
-    const cel = (i) => { const c = karty[i]; return Math.max(0, Math.min(tor.scrollWidth - tor.clientWidth, c.offsetLeft - parseFloat(getComputedStyle(tor).paddingLeft))); };
+    // cel = to samo miejsce, które wskazuje przyciąganie z CSS (pierwsza karta do lewej, ostatnia do prawej, reszta na środku);
+    // inny cel kończył przejazd małym szarpnięciem, gdy przyciąganie wracało (612 → 636 px)
+    const cel = (i) => {
+      const c = karty[i], max = tor.scrollWidth - tor.clientWidth, sp = parseFloat(getComputedStyle(tor).scrollPaddingLeft) || 0;
+      const x = i === 0 ? c.offsetLeft - sp : i === karty.length - 1 ? max : c.offsetLeft + c.offsetWidth / 2 - tor.clientWidth / 2;
+      return Math.max(0, Math.min(max, x));
+    };
     // przewijanie z kodu (strzałka, kropka): wybór przełącza się od razu, a tor dojeżdża płynnie. Po drodze środek toru
     // mija najpierw starą kartę — bez tej blokady wybór wracałby na chwilę do poprzedniego roweru
-    let jedzieDo = null, jedzieT = 0;
+    // NIE COFAĆ (Mac, 6.12.2026: „strzałkę w lewo z »Dodaj rower« muszę kliknąć dwa razy”): gładzik dosyła po geście
+    // bezwładność jeszcze przez ok. sekundę. Brana za nowy gest, odwoływała przejazd ze strzałki i przewijała tor z powrotem.
+    // Dlatego: (1) chwilowe overflow:hidden zatrzymuje bezwładność, (2) ogon gestu przez CISZA ms jest połykany,
+    // (3) na czas przejazdu przyciąganie kart (scroll-snap) jest wyłączone — Safari ściąga tor do starej karty
+    let jedzieDo = null, jedzieT = 0, jedzieOd = -1e9;
+    const CISZA = 600;
+    const koniecJazdy = () => { jedzieDo = null; clearTimeout(jedzieT); tor.style.scrollSnapType = ''; };
     const idz = (i) => {
       i = Math.max(0, Math.min(karty.length - 1, i));
-      jedzieDo = i; clearTimeout(jedzieT); jedzieT = setTimeout(() => { jedzieDo = null; }, 1000);
+      tor.style.overflowX = 'hidden'; void tor.offsetWidth; tor.style.overflowX = '';
+      tor.style.scrollSnapType = 'none';
+      jedzieDo = i; jedzieOd = performance.now(); clearTimeout(jedzieT); jedzieT = setTimeout(koniecJazdy, 1000);
       tor.scrollTo({ left: cel(i), behavior: cichoRuch() ? 'auto' : 'smooth' }); ustaw(i);
     };
-    ['pointerdown', 'wheel', 'touchstart'].forEach((t) => tor.addEventListener(t, () => { jedzieDo = null; }, { passive: true }));   // palec przejmuje tor
+    ['pointerdown', 'touchstart'].forEach((t) => tor.addEventListener(t, () => { if (jedzieDo !== null) koniecJazdy(); }, { passive: true }));   // palec przejmuje tor
     const najblizsza = () => {
       const c = tor.scrollLeft + tor.clientWidth / 2; let m = Infinity, w = 0;
       karty.forEach((x, i) => { const d = Math.abs(x.offsetLeft + x.offsetWidth / 2 - c); if (d < m) { m = d; w = i; } });
@@ -187,7 +201,7 @@
         // widok schowany (wejście do kreatora): przeglądarka zeruje przewinięcie toru i zgłasza je jak ruch palca — wybór
         // przeskakiwał wtedy na pierwszy rower, a „Anuluj” wracało nie tam, skąd się wyszło
         if (!tor.clientWidth) return;
-        if (jedzieDo !== null) { if (Math.abs(tor.scrollLeft - cel(jedzieDo)) > 2) return; jedzieDo = null; clearTimeout(jedzieT); }
+        if (jedzieDo !== null) { if (Math.abs(tor.scrollLeft - cel(jedzieDo)) > 2) return; koniecJazdy(); }
         const w = najblizsza(); if (w !== miejsce) ustaw(w);
       });
     }, { passive: true });
@@ -197,6 +211,8 @@
     const okno = k.closest('.tp-okno-tresc');
     let os = null, osT = -1e9;
     tor.addEventListener('wheel', (e) => {
+      if (jedzieDo !== null && e.timeStamp - jedzieOd < CISZA) { if (e.cancelable) e.preventDefault(); return; }   // ogon bezwładności po strzałce
+      if (jedzieDo !== null) koniecJazdy();                                                                    // nowy gest przejmuje tor
       if (!okno || e.ctrlKey || e.shiftKey || !e.cancelable) return;          // ctrl — szczypanie (powiększenie), shift — mysz w bok
       if (e.timeStamp - osT > 200) os = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? 'y' : 'x';
       osT = e.timeStamp;
@@ -204,8 +220,11 @@
       e.preventDefault();
       okno.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? okno.clientHeight : 1);
     }, { passive: false });
-    lewo.addEventListener('click', () => idz(miejsce - 1));
-    prawo.addEventListener('click', () => idz(miejsce + 1));
+    // krok od karty WIDOCZNEJ, nie od zapamiętanej: gdy Safari ściągnęło tor z powrotem, „wybrana” była już poprzednia,
+    // a widać było dalej „Dodaj rower” — drugie kliknięcie przeskakiwało wtedy o dwie karty
+    const tu = () => (jedzieDo !== null ? jedzieDo : najblizsza());
+    lewo.addEventListener('click', () => idz(tu() - 1));
+    prawo.addEventListener('click', () => idz(tu() + 1));
     kropki.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) idz(+b.dataset.i); });
     tor.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); idz(miejsce + (e.key === 'ArrowRight' ? 1 : -1)); } });
     karty.forEach((x, i) => x.addEventListener('click', () => { if (i !== miejsce) idz(i); }));   // pierwsze dotknięcie karty z boku — przewija do niej

@@ -1125,22 +1125,14 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .rk-uklad { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @container rk (min-width: 700px) { .rk-uklad { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
 
-/* tryby Szosa · Trenażer · Rower smart — duże, na samej górze */
-.rk-rodzaj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; padding: 4px; border-radius: 16px; background: #E9EDF2; }
-.rk-krotka { display: none; }
+/* tryby Szosa · Trenażer — duże, na samej górze (rower smart Moduł to kafelek w zakładce Trenażer) */
+.rk-rodzaj { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; padding: 4px; border-radius: 16px; background: #E9EDF2; }
 .rk-rodzaj button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; height: 52px; padding: 0 12px; border-radius: 12px;
   font: 800 15.5px/1 var(--s-f); letter-spacing: -.01em; color: var(--s-tekst-2); transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
 .rk-rodzaj-ik { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, .7); font-size: 17px; color: var(--k); }
 .rk-rodzaj-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-rodzaj button[aria-checked="true"] { background: var(--s-karta); color: var(--s-tekst); box-shadow: 0 1px 2px rgba(18, 24, 38, .08), 0 4px 12px -6px rgba(18, 24, 38, .2); }
 .rk-rodzaj button[aria-checked="true"] .rk-rodzaj-ik { background: var(--k); color: #fff; }
-/* wąsko trzy tryby nie mieszczą ikony obok napisu: ikona nad napisem, „Rower smart” → „Smart”. Próg 539, a nie 479:
-   „Rower smart” potrzebuje 95 px, przy 488 px okna miał 92 (ucięty), przy 508 — zero zapasu; od 548 ma 17 px luzu */
-@container rk (max-width: 539px) {
-  .rk-rodzaj button { flex-direction: column; gap: 5px; height: 64px; padding: 0 4px; font-size: 13.5px; }
-  .rk-rodzaj-ik { width: 26px; height: 26px; font-size: 15px; }
-  .rk-pelna { display: none; } .rk-krotka { display: inline; }
-}
 @media (any-hover: hover) { .rk-rodzaj button[aria-checked="false"]:hover { background: rgba(255, 255, 255, .55); color: var(--s-tekst); } }   /* §4a: tryb klikalny widać pod kursorem */
 .rk-rodzaj button:focus { outline: none; }
 .rk-rodzaj button:focus-visible { box-shadow: 0 0 0 2px var(--s-akcent); }
@@ -1234,6 +1226,12 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .rk-opcja-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0 22px 0 2px; }
 .rk-opcja-t b { font: 700 14px/1.2 var(--s-f); letter-spacing: -.01em; color: var(--s-tekst); overflow-wrap: anywhere; }
 .rk-opcja-t small { font: 600 12px/1.25 var(--s-f); color: var(--s-tekst-3); overflow-wrap: anywhere; }   /* na wąskim kafelku opis łamie się, nie ucina */
+.rk-opcja-rys { position: relative; }
+/* Moduł — jedyny rower smart, szósty kafelek trenażera (6.12.2026): plakietka na rysunku mówi, że to cały rower, nie trenażer */
+.rk-smart-znak { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px;
+  background: var(--s-tekst); color: #fff; font: 700 11px/1.2 var(--s-f); letter-spacing: .02em; pointer-events: none; }
+.rk-smart-znak i { font-size: 13px; }
+.rk-opcja { position: relative; }
 .rk-ptaszek { position: absolute; right: 9px; bottom: 11px; font-size: 20px; color: var(--s-akcent); opacity: 0; transform: scale(.5); transition: opacity .18s, transform .25s cubic-bezier(.2, .8, .2, 1.3); }
 .rk-opcja[aria-checked="true"] { background: var(--s-karta); border-color: var(--s-akcent); box-shadow: 0 8px 18px -12px rgba(47, 111, 235, .6); }
 .rk-opcja[aria-checked="true"] .rk-ptaszek { opacity: 1; transform: none; }

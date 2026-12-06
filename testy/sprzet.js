@@ -146,6 +146,16 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
     const kursorDodaj = await ev(() => getComputedStyle(document.querySelector('.sp-a-dodaj')).cursor);
     T(a.karty === 'superior,trek,+*' && a.kropki === 'o,o,+*' && a.widoczna && !a.usun && a.prawoOff, `${nazwa}: A — okienko „Dodaj rower” na środku, okienko bez „Usuń”, dalej się nie da (${JSON.stringify(a)})`);
     T(kursorDodaj === 'pointer' && await ev(() => { const d = document.querySelector('.sp-a-dodaj'); return d.getAttribute('aria-disabled') === null && d.tabIndex === 0 && !d.querySelector('.sp-a-limit'); }), `${nazwa}: A — „Dodaj rower” czynne: bez aria-disabled, w Tab, kursor „rączka” (${kursorDodaj})`);
+    if (mysz) {
+      // ‹ z „Dodaj rower” — JEDNO kliknięcie wraca na rower (na Macu trzeba było dwóch); do tego „inercja gładzika”:
+      // kółko w prawo zaraz po kliknięciu nie może zawrócić toru na okienko
+      await klik('.sp-a-strz.lewo'); await p.waitForTimeout(60);
+      await ev(() => { const t = document.querySelector('.sp-a-tor'); for (let i = 0; i < 5; i++) t.dispatchEvent(new WheelEvent('wheel', { deltaX: 30, bubbles: true, cancelable: true })); });
+      await p.waitForTimeout(1300); a = await stanA();
+      T(a.karty === 'superior,trek*,+' && a.widoczna, `${nazwa}: A — jedno ‹ z „Dodaj rower” wraca na rower 2 mimo inercji gładzika (${a.karty})`);
+      await klik('.sp-a-strz.prawo'); await p.waitForTimeout(1300); a = await stanA();
+      T(a.karty === 'superior,trek,+*', `${nazwa}: A — › z powrotem na „Dodaj rower” (${a.karty})`);
+    }
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A okienko „Dodaj rower”`);
     await klik('.sp-a-nowy .sp-a-dodaj'); await p.waitForTimeout(400);
     let sf = await ev(() => ({ widok: document.getElementById('tp-profil').dataset.widokOkna, tytul: document.querySelector('#tp-tyt-widoku').textContent, nazwa: document.querySelector('#rk-nazwa').value }));

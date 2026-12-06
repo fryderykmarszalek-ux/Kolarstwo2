@@ -169,7 +169,12 @@ sensowny, bez fajerwerków); **koła na trenażerze = tylko przednie**. Do tego 
 do jazdy wirtualnej, która zastępuje wybór trenażera, ramy i kół (ramy są z szosy, a rower smart to inna
 bajka); kolor i napis zostają. Na końcu „Dodaj rower” — ma działać.
 
-### 6.1 Rozmieszczenie
+> **Zmiana decyzji tego samego dnia (Fryderyk):** tryb „Rower smart” wypadł. Zostały **dwa tryby — Szosa ·
+> Trenażer** — a z pięciu rowerów smart tylko **Moduł**, jako szósty kafelek w zakładce Trenażer z plakietką
+> „Smart bike”. Po wyborze Modułu zakładki to **Trenażer · Kolor** (rama i koło są częścią gotowego roweru).
+> Poniżej zostaje pierwotny układ trzech trybów jako ślad decyzji; tabela §6.3 — z czterema modelami, które wypadły.
+
+### 6.1 Rozmieszczenie (pierwotne — trzy tryby, nieaktualne)
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -211,7 +216,7 @@ Kołyską, gdzie stoi na płycie.
 - Kafelki trenażera: **twój rower w kadrze na tył** (trenażer i tylny trójkąt) — sam trenażer bez roweru nie
   mówi, jak to będzie wyglądało, a cały rower w małym kafelku chowa trenażer.
 
-### 6.3 Rower smart — 5 modeli (malowanie na korpusie; regulacja z ustawienia zawodnika)
+### 6.3 Rower smart — 5 modeli, został Moduł (malowanie na korpusie; regulacja z ustawienia zawodnika)
 
 Siodło i kierownica stoją tam, gdzie każe `ustawienie` (wysokość siodła, cofnięcie, zasięg, różnica) —
 rowery smart reguluje się pod zawodnika, więc rysunek też. Napis biegnie po głównej belce modelu.
@@ -261,7 +266,7 @@ wyglad: {
   rama, kola, kolor, napis,                 // jak w §5
   tryb: 'trenazer' | 'smart',               // tylko przy rodzaju „trenazer”; szosa go ignoruje, ale pamięta
   trenazer: 'kolumna' | 'skrzydlo' | 'szkielet' | 'zamach' | 'kolyska',
-  smart: 'grzbiet' | 'luk' | 'wiatrak' | 'studio' | 'modul',
+  smart: 'modul',                           // od zmiany decyzji jedyny; zapisane stare modele → Moduł
 }
 ```
 Rysunek wynika z rodzaju i trybu: szosa — rama i dwa koła; trenażer — rama, przednie koło, trenażer;

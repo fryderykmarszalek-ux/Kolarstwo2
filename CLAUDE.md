@@ -219,20 +219,22 @@ Research i limity: `docs/sprzet-research.md`. Wersje B Serwis i C Schemat usuni�
 Projekt: `docs/kreator-roweru.md` (§6: trenażer, rower smart, Dodaj rower).
 - **Wejście:** rysunek aktywnej karty w Garażu jest przyciskiem z pigułką **„Dostosuj”** — na każdym rowerze,
   także trenażerze i smart. „Dodaj rower” otwiera ten sam kreator jako „Nowy rower”.
-- **TRZY TRYBY (trzecia runda, 6.12.2026): Szosa · Trenażer · Rower smart.** Tryb = `rodzaj` + `wyglad.tryb`
-  (`S.typRoweru`): smart to rodzaj `trenazer` z `tryb: 'smart'` — dla Stravy i części to wciąż jazda
-  wirtualna. Zakładki według trybu: szosa **Rama · Koła · Kolor**, trenażer **Trenażer · Rama · Koło ·
-  Kolor**, smart **Model · Kolor**. Wąsko (kontener ≤ 539 px) ikona nad napisem i „Smart” zamiast
-  „Rower smart” (przy 488 px był ucięty — zmierzone).
+- **DWA TRYBY: Szosa · Trenażer** (6.12.2026, poprawka trzeciej rundy — **decyzja Fryderyka: zakładka
+  „Rower smart” wypadła**). Z pięciu rowerów smart został **Moduł** i stoi jako **szósty kafelek w zakładce
+  Trenażer** z ciemną plakietką „Smart bike” (ikona ekranu). W danych dalej `rodzaj: 'trenazer'` +
+  `wyglad.tryb: 'smart'` (`S.typRoweru` → smart), więc rysunek, części i opis bez zmian. Zakładki: szosa
+  **Rama · Koła · Kolor**, trenażer **Trenażer · Rama · Koło · Kolor**, Moduł **Trenażer · Kolor** —
+  customizacja ograniczona, bo rama i koło są częścią gotowego roweru. Wybór Modułu / trenażera przebudowuje
+  zakładki. Przełącznik trybów **nie rusza `wyglad.tryb`**: Szosa → Trenażer pamięta, czy był Moduł.
+  Zapisane Grzbiet, Łuk, Wiatrak, Studio → Moduł (`normujWyglad`).
   - **5 trenażerów** (`S.TRENAZERY`, `wyglad.trenazer`): Kolumna (Wahoo KICKR), Skrzydło (Tacx NEO 2T),
     Szkielet (Elite Suito, litera A), Zamach (Zwift Hub / JetBlack Volt), Kołyska (rocker plate).
-  - **5 rowerów smart** (`S.SMARTY`, `wyglad.smart`): Grzbiet (KICKR Bike), Łuk (NEO Bike Plus), Wiatrak
-    (Wattbike Atom), Studio (Stages SB20), Moduł (Zwift Ride). **Smart zastępuje trenażer, ramę i koła** —
-    zostaje kolor i napis.
+  - **Moduł** (`S.SMARTY` = jeden wpis, `wyglad.smart: 'modul'`, wzór: Zwift Ride) zastępuje trenażer, ramę
+    i koła — zostaje kolor i napis. `data-w` kafelka: `smart-modul` (nie zderza się z trenażerami).
   - **NA TRENAŻERZE TYLKO PRZEDNIE KOŁO** (decyzja Fryderyka): tylne zdjęte, zakładka „Koło”, 9 zestawów
     bez Czasówki (tył-dysk nie istnieje); zapisana Czasówka rysuje się tam jak Trzy ramiona.
   - **Przeskok między trybami nie jest zmianą** (`WIDAC`): zapisuje się i porównuje tylko to, co widać
-    w bieżącym trybie, reszta wraca z otwarcia. Szosa → Smart → Szosa = brak „Niezapisanych zmian”.
+    w bieżącym trybie, reszta wraca z otwarcia. Szosa → Trenażer → Szosa = brak „Niezapisanych zmian”.
 - **Widok-dziecko Sprzętu** (`sekcje.rower`, rodzic `sprzet`); okno rośnie do 1100 × 860. Po powrocie Garaż
   ma tę samą kopię roboczą, rower, zakładkę **i przewinięcie** (`przewRodzica` w `pokazWidok`; wcześniej Garaż
   przejmował przewinięcie kreatora — po „Dodaj rower” karta stała z ukrytą górą). Straż przewijania kreatora
@@ -253,7 +255,7 @@ Projekt: `docs/kreator-roweru.md` (§6: trenażer, rower smart, Dodaj rower).
 - **Napis na ramie:** `wyglad.napis` = `'auto'` (kontrast do barwy pod napisem) · `'brak'` · hex. W Kolorze
   osobny slot „Napis” z kafelkami Auto i Brak.
 - **ZAPIS TYLKO PRZEZ „ZAPISZ” + OKIENKO** (nowy rower — bez okienka, nie ma czego stracić; opis w okienku
-  mówi tryb: „Strzała na trenażerze Skrzydło”, „Rower smart Łuk”). Wybory zmieniają wyłącznie podgląd; stopka mówi „Niezapisane
+  mówi tryb: „Strzała na trenażerze Skrzydło”, „Smart bike Moduł”). Wybory zmieniają wyłącznie podgląd; stopka mówi „Niezapisane
   zmiany”. „Zapisz” otwiera `#tp-pyt-wyglad` (Teraz → Nowy, „Poprzedni wygląd przepadnie”); Nie, Esc,
   tło = nic się nie zapisuje. Pusta nazwa → błąd, bez okienka. ‹ / Anuluj / Esc porzucają szkic.
 - **NIE COFAĆ — straż przewijania:** Safari na iPadzie podskakiwało widokiem „na górę” przy każdym
@@ -267,7 +269,7 @@ Projekt: `docs/kreator-roweru.md` (§6: trenażer, rower smart, Dodaj rower).
   znika na żywo. **Ołówek w spoczynku, licznik w tym samym miejscu przy pisaniu. Czcionka z szerokości
   pola — domyślna nazwa mieści się w całości** (na iPadzie pionowo i na SE była ucięta). Nazwa stoi też na
   rurze dolnej rysunku, na żywo.
-- **Losuj** w obrębie trybu (szosa: rama, koła; trenażer: + model, bez Czasówki; smart: model) i zawsze
+- **Losuj** w obrębie trybu (szosa: rama, koła; trenażer: + model, bez Czasówki; Moduł: sam kolor) i zawsze
   malowanie; nazwa zostaje. Podgląd od razu, Garaż dopiero po „Zapisz”.
 - **Zapis `k2.rowery`** (nazwa, rodzaj, wygląd na rower) — wariant B: wybory, nie rysunek. Zepsuty zapis →
   wartości domyślne. **Rysunek roweru wszędzie z `S.svg` w `rower-wyglad.js`** (każdy z własnym `id`, bo
@@ -343,8 +345,17 @@ nic nie jest decyzją. **Danych zdrowotnych nigdy do repo** (publiczne).
 - **Zrobione:** okno profilu — edycja, zdjęcie, data, Budowa ciała (BMI, WHtR, dziennik masy), Strefy
   (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru** (6.12: rama, koła, kolor, nazwa;
   druga runda: dwie czasówki, napis, zapis z potwierdzeniem, straż przewijania; trzecia runda: rama bez
-  prześwitu, trzy tryby z 5 trenażerami i 5 rowerami smart, **„Dodaj rower” czynne**, „Zapisz” Sprzętu).
-- **Następny krok w Sprzęcie:** czeka na ocenę Fryderyka (wygląd trenażerów i smartów na iPadzie).
+  prześwitu, 5 trenażerów, **„Dodaj rower” czynne**, „Zapisz” Sprzętu; poprawka: zakładka „Rower smart”
+  wypadła, Moduł jest kafelkiem Trenażera, strzałka w lewo z „Dodaj rower” — patrz niżej).
+- **Następny krok w Sprzęcie:** Fryderyk uznał profil za domknięty („ostatnia zmiana póki co w profilu”).
+  Czeka tylko potwierdzenie strzałki na Macu.
+- **NIE COFAĆ — strzałki Garażu** (`sprzet-widok.js`): na Macu ‹ z karty „Dodaj rower” wymagała dwóch kliknięć
+  (w Chromium nie do odtworzenia). Teraz: cel przewinięcia liczony tak jak przyciąganie CSS (`scroll-padding`,
+  skrajne karty do krawędzi), przyciąganie wyłączone na czas jazdy i włączane po dojeździe, kółko/inercja
+  gładzika przez 0,6 s po kliknięciu ignorowane, a strzałka liczy krok od karty, DO której już jedzie
+  (`tu()`), nie od tej pod środkiem toru.
+  **Sonda tego NIE pilnuje:** mutacje (bez ciszy kółka, krok od najbliższej karty) przechodzą w Chromium, bo tam
+  błąd nie występuje. Jedyny dowód to Mac Fryderyka.
 - **Do sprawdzenia na iPadzie:** czy kreator dalej skacze na górę (straż sprawdzona tylko w Chromium);
   przewijanie kółkiem nad kartami; format pola daty w dzienniku.
 - **Otwarte pytania:** „Moc progowa” — okienko z wyliczonym progiem (jest) czy drugie pole do wpisania?

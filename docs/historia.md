@@ -999,3 +999,20 @@ wersja 1 dalej się czyta.
 6574, najechanie 173, pełna regresja bez błędów, 21 urządzeń identycznych ze wzorcem. **Mutacje: 24 z 24
 złapanych** (21 w pakiecie + dwie dla powrotu do Garażu + reakcja trybu na kursor). Od następnej zmiany mutacje
 i przegląd szerokości w wersji skróconej — decyzja Fryderyka, CLAUDE.md §6a.
+
+### 6.12.2026 — zmiana decyzji: bez zakładki „Rower smart”, Moduł w Trenażerze; strzałka z „Dodaj rower”
+
+Fryderyk: „usuwamy zakładkę rower smart, ale wersję Moduł zostawiamy i przenosimy do zakładki trenażer
+z modelami, zaznaczając ładnie, że to smart bike (opcje customizacji też muszą zostać ograniczone)”.
+Przełącznik ma dwa tryby, Moduł jest szóstym kafelkiem trenażera z ciemną plakietką „Smart bike”, a po jego
+wyborze zostają zakładki Trenażer · Kolor. Cztery pozostałe modele i ich kod rysunku wypadły; zapisane
+wracają jako Moduł. Przy okazji zniknął wąski wariant przycisków trybu („Smart” zamiast „Rower smart”) —
+dwa przyciski mieszczą się w pełnej postaci.
+
+Strzałka: na Macu ‹ z okienka „Dodaj rower” działała dopiero za drugim razem. W Chromium tego nie widać,
+więc poprawka jest obronna i pod trzy możliwe przyczyny naraz: cel przewinięcia liczony tak jak przyciąganie
+CSS, przyciąganie wyłączone na czas jazdy, inercja gładzika ignorowana przez 0,6 s, a krok liczony od karty
+docelowej. Sonda sprawdza jedno kliknięcie także przy podrzuconym kółku w przeciwną stronę.
+Sondy: kreator 2631 + 289 + 199 OK (320–560, 1170–1190, 1390–1400), sprzęt 7508 OK, bez-notatek bez błędów
+(jedno przekroczenie czasu przy pierwszym przebiegu, dwa kolejne czyste). Mutacje: 4 z 4 w kreatorze złapane,
+2 z 2 przy strzałce NIE — w Chromium błędu nie ma, więc i sonda go nie widzi.

@@ -106,17 +106,18 @@
   S.TECZA = ['#2B6FD6', '#D7262E', '#15181F', '#FFD21F', '#1F9D55'];     // pasy mistrza świata — stałe barwy
   S.WYKONCZENIA = [{ id: 'polysk', nazwa: 'Połysk' }, { id: 'mat', nazwa: 'Mat' }, { id: 'metalik', nazwa: 'Metalik' }];
 
-  // ───── jazda w domu (6.12.2026, trzecia runda): 5 trenażerów i 5 rowerów smart ─────
+  // ───── jazda w domu (6.12.2026): 5 trenażerów i rower smart Moduł — w tej samej zakładce „Trenażer” ─────
   // Trenażer bezpośredni: tylne koło zdjęte, rama stoi na osi trenażera, przednie koło na klocku (Kołyska — na płycie).
   // Rower smart zastępuje ramę, koła i trenażer; malowanie i napis idą na jego korpus. Inspiracje: docs/kreator-roweru.md §6
   const TR = (id, nazwa, cecha) => ({ id, nazwa, cecha });
   S.TRENAZERY = [TR('kolumna', 'Kolumna', 'Klasyk'), TR('skrzydlo', 'Skrzydło', 'Zamknięty'), TR('szkielet', 'Szkielet', 'Lekki'),
     TR('zamach', 'Zamach', 'Odsłonięty'), TR('kolyska', 'Kołyska', 'Bujany')];
-  S.SMARTY = [TR('grzbiet', 'Grzbiet', 'Rama'), TR('luk', 'Łuk', 'Skorupa'), TR('wiatrak', 'Wiatrak', 'Powietrze'),
-    TR('studio', 'Studio', 'Koło zamachowe'), TR('modul', 'Moduł', 'Rama na trenażerze')];
-  // trzy tryby kreatora; rower smart to w danych rodzaj „trenazer” (jazda w domu), rozstrzyga wyglad.tryb
-  S.TYPY = [{ id: 'szosa', nazwa: 'Szosa', ikona: 'road-horizon', rodzaj: 'szosa' }, { id: 'trenazer', nazwa: 'Trenażer', ikona: 'lightning', rodzaj: 'trenazer' },
-    { id: 'smart', nazwa: 'Rower smart', krotko: 'Smart', ikona: 'monitor-play', rodzaj: 'trenazer' }];
+  // ZAKŁADKA „ROWER SMART” WYPADŁA (decyzja Fryderyka, 6.12.2026): z pięciu modeli został Moduł, a stoi w zakładce Trenażer
+  // jako szósty kafelek z oznaczeniem „Smart bike”. W danych dalej wyglad.tryb = 'smart' — to rozstrzyga rysunek, zakładki
+  // (bez ramy i koła) i części. Zapisane Grzbiet, Łuk, Wiatrak, Studio wracają jako Moduł (jedyny rower smart)
+  S.SMARTY = [TR('modul', 'Moduł', 'Gotowy rower')];
+  // dwa tryby kreatora; rower smart to w danych rodzaj „trenazer” (jazda w domu)
+  S.TYPY = [{ id: 'szosa', nazwa: 'Szosa', ikona: 'road-horizon', rodzaj: 'szosa' }, { id: 'trenazer', nazwa: 'Trenażer', ikona: 'lightning', rodzaj: 'trenazer' }];
   S.trenazer = (id) => S.TRENAZERY.find((t) => t.id === id) || S.TRENAZERY[0];
   S.smart = (id) => S.SMARTY.find((t) => t.id === id) || S.SMARTY[0];
 
@@ -132,7 +133,7 @@
     kola: 'lekkie24',
     kolor: { wzor: 'jednolity', barwy: [rower && S.RODZAJE[rower.rodzaj] ? S.RODZAJE[rower.rodzaj].kolor : '#0EA597'], wykonczenie: 'polysk' },
     napis: 'auto',
-    tryb: 'trenazer', trenazer: 'kolumna', smart: 'grzbiet',
+    tryb: 'trenazer', trenazer: 'kolumna', smart: 'modul',
   });
   // zepsuty albo obcy wpis wraca do wartości domyślnej — pole po polu, żeby jedna zła liczba nie kasowała reszty
   S.normujWyglad = (w, rower) => {
@@ -156,7 +157,7 @@
   S.opisWygladu = (rower) => {
     const w = S.wygladRoweru(rower), t = S.typRoweru(rower, w);
     const barwa = w.kolor.wzor === 'jednolity' ? S.nazwaBarwy(w.kolor.barwy[0]) : S.wzor(w.kolor.wzor).nazwa;
-    if (t === 'smart') return `Rower smart ${S.smart(w.smart).nazwa}, ${barwa}`;
+    if (t === 'smart') return `Smart bike ${S.smart(w.smart).nazwa}, ${barwa}`;
     return `${S.rama(w.rama).nazwa}${t === 'trenazer' ? ` na trenażerze ${S.trenazer(w.trenazer).nazwa}` : ''}, ${barwa}`;
   };
 
@@ -704,7 +705,7 @@
     return `<g class="rk-trenazer" data-model="${idT}">${o.join('')}</g>`;
   }
 
-  // ═════════════════════════════ rowery smart (5) ═════════════════════════════
+  // ═════════════════════════════ rower smart (Moduł) ═════════════════════════════
   // Siodło i kierownica tam, gdzie każe ustawienie zawodnika (rowery smart reguluje się pod jeźdźca): wysokość siodła wzdłuż
   // osi 73,5°, cofnięcie nosa, zasięg i różnica do kierownicy. Korpus = części malowane (kreski albo skorupy).
   S.SMART_PODLOGA = -294;
@@ -718,107 +719,27 @@
     P.zebatka = 104; P.licznik = add(P.kier, [62, 9]); P.licznikM = P.kier;
     return { P, sd, u };
   }
-  const bezQ = (a, c, b, t) => add(add(mul(a, (1 - t) ** 2), mul(c, 2 * t * (1 - t))), mul(b, t * t));
-  const bezC = (p, t) => bez(p, t);
-  // odcinek krzywej Béziera od t0 do t1 (de Casteljau) — na nim stoi napis
-  function wycinekC(p, t0, t1) {
-    const dziel = (q, t) => { const a = lerp(q[0], q[1], t), b2 = lerp(q[1], q[2], t), c = lerp(q[2], q[3], t), d = lerp(a, b2, t), e = lerp(b2, c, t), f = lerp(d, e, t); return [[q[0], a, d, f], [f, e, c, q[3]]]; };
-    const prawa = dziel(p, t0)[1]; return dziel(prawa, (t1 - t0) / (1 - t0))[0];
-  }
-  const dlC = (p) => { let s = 0, a = p[0]; for (let i = 1; i <= 40; i++) { const b2 = bezC(p, i / 40); s += dlug(sub(b2, a)); a = b2; } return s; };
-  const sciezkaC = (p) => `M${pt(p[0])}C${pt(p[1])} ${pt(p[2])} ${pt(p[3])}`;
-  // punkt krzywej najbliższy osi siodła — tu z korpusu wychodzi sztyca
-  function naOsiSiodla(p, sd) {
-    let best = 0.5, m = Infinity;
-    for (let i = 0; i <= 200; i++) { const q = bezC(p, i / 200), c = Math.abs(q[0] * sd[1] - q[1] * sd[0]); if (c < m && q[1] > 0) { m = c; best = i / 200; } }
-    return dlug(bezC(p, best));
-  }
-
   // każdy model: czesci (malowane), pod (sprzęt pod korpusem), nad (sprzęt na korpusie), sztyca (skąd wychodzi, mm wzdłuż osi
   // siodła), slupekOd (podstawa słupka kierownicy), napis { d, dl, szer }, zebatka (łańcuch zamiast pasa)
-  function modelSmart(idS, G, ak) {
+  function modelSmart(G, ak) {
     const P = G.P, sd = G.sd, F = P.ziemia, Lp = (a, b2) => `M${pt(a)}L${pt(b2)}`, Q = (a, c, b2) => `M${pt(a)}Q${pt(c)} ${pt(b2)}`;
-    const nogaP = (x0, x1) => `<path d="M${pt([x0, F + 14])}L${pt([x1, F + 14])}" stroke="${C2}" stroke-width="26" stroke-linecap="round"/>` + stopka(x0 - 4, F, 40) + stopka(x1 + 4, F, 40);
     const m = { czesci: [], pod: [], nad: [], zebatka: false };
-    switch (idS) {
-      case 'luk': {           // Tacx NEO Bike Plus: jedna skorupa-łuk, bez widocznego koła zamachowego, linia światła, ekranik
-        const d = `M${pt([-570, F + 18])}C${pt([-430, 40])} ${pt([-170, 150])} ${pt([0, 150])}C${pt([170, 150])} ${pt([430, 40])} ${pt([570, F + 18])}`
-          + `L${pt([450, F + 18])}C${pt([340, -50])} ${pt([140, -76])} ${pt([0, -76])}C${pt([-140, -76])} ${pt([-340, -50])} ${pt([-450, F + 18])}Z`;
-        m.czesci.push({ k: 'sk', d, wyp: true, blask: `M${pt([-470, -60])}C${pt([-330, 80])} ${pt([-160, 136])} ${pt([0, 136])}C${pt([160, 136])} ${pt([330, 80])} ${pt([470, -60])}` });
-        m.pod.push(stopka(-510, F, 110), stopka(510, F, 110));
-        m.nad.push(`<path d="M${pt([-432, F + 34])}C${pt([-336, -44])} ${pt([-140, -60])} ${pt([0, -60])}C${pt([140, -60])} ${pt([336, -44])} ${pt([432, F + 34])}" fill="none" stroke="${ak}" stroke-width="7" stroke-linecap="round"/>`);
-        const e = add(P.slupek, [10, 56]);
-        m.nad.push(linia(P.slupek, e, `stroke="${C2}" stroke-width="12" stroke-linecap="round"`),
-          `<g transform="rotate(-12 ${f1(e[0])} ${f1(-e[1])})"><rect x="${f1(e[0] - 50)}" y="${f1(-e[1] - 32)}" width="100" height="62" rx="9" fill="${G0}"/><rect x="${f1(e[0] - 42)}" y="${f1(-e[1] - 24)}" width="84" height="46" rx="5" fill="#2B3A55"/>`
-          + `<rect x="${f1(e[0] - 34)}" y="${f1(-e[1] + 12)}" width="30" height="4" rx="2" fill="${ak}"/></g>`);
-        m.sztyca = 140; m.slupekOd = [322, 36];
-        const p = wycinekC([[-510, F + 18], [-385, -5], [-155, 37], [0, 37]], 0.3, 0.86);     // środek skorupy, tylna połowa
-        m.napis = { d: sciezkaC(p), dl: dlC(p), szer: 110 };
-        break;
-      }
-      case 'wiatrak': {       // Wattbike Pro/Trainer: wentylator powietrzny z przodu, długa niska belka
-        const W = [440, -100], be = [[-540, F + 22], [-330, 260], [130, 400], [330, 240]];
-        m.czesci.push({ k: 'st', d: Lp([330, 240], W), w: 54 });
-        const bbp = bezC(be, 0.42);
-        m.czesci.push({ k: 'ps', d: Lp([0, 0], [bbp[0] - 6, bbp[1]]), w: 52 });
-        m.czesci.push({ k: 'be', d: sciezkaC(be), w: 72 });
-        m.pod.push(nogaP(-600, -450), nogaP(330, 560), linia([0, 0], W, `stroke="${G2}" stroke-width="44" stroke-linecap="round"`));
-        m.nad.push(kolo(W, 185, `fill="${C1}"`), kolo(W, 176, `fill="none" stroke="${G2}" stroke-width="20"`));
-        const sz = []; for (let i = 0; i < 18; i++) { const a = rad(i * 20), u2 = [Math.cos(a), Math.sin(a)]; sz.push(Lp(add(W, mul(u2, 72)), add(W, mul(u2, 158)))); }
-        m.nad.push(`<path d="${sz.join('')}" stroke="${G4}" stroke-width="9" stroke-linecap="round"/>`, akcentLuk(W, 176, ak, 8, -60), kolo(W, 48, `fill="${C2}"`), kolo(W, 16, `fill="${C3}"`));
-        m.sztyca = naOsiSiodla(be, sd) - 10; m.slupekOd = [330, 240];
-        const p = wycinekC(be, 0.34, 0.8);
-        m.napis = { d: sciezkaC(p), dl: dlC(p), szer: 72 };
-        break;
-      }
-      case 'studio': {        // rowery studyjne (Stages SB20): ciężkie koło zamachowe z przodu pod osłoną, tablet
-        const Fw = [400, -110], a0 = [-470, F + 24], a1 = [300, 330];
-        m.czesci.push({ k: 'wd', d: Lp(a1, Fw), w: 46 });
-        m.czesci.push({ k: 'ps', d: Lp([0, 0], mul(sd, 430)), w: 50 });
-        m.czesci.push({ k: 'be', d: Lp(a0, a1), w: 64 });
-        const pa = (kat, r) => add(Fw, [Math.cos(rad(kat)) * r, Math.sin(rad(kat)) * r]);
-        m.czesci.push({ k: 'sk', wyp: true, d: `M${pt(pa(200, 180))}A180 180 0 1 1 ${pt(pa(-20, 180))}L${pt(pa(-20, 126))}A126 126 0 1 0 ${pt(pa(200, 126))}Z`,
-          blask: `M${pt(pa(165, 166))}A166 166 0 0 1 ${pt(pa(40, 166))}` });
-        m.pod.push(nogaP(-560, -400), nogaP(280, 540));
-        m.pod.push(kolo(Fw, 158, 'fill="#9AA3B2"'), kolo(Fw, 150, 'fill="none" stroke="#C9D0DA" stroke-width="5"'), kolo(Fw, 62, 'fill="#7E8899"'), kolo(Fw, 22, `fill="${C2}"`));
-        m.pod.push(pasek([0, 0], 50, Fw, 22, `stroke="${G0}" stroke-width="6"`));
-        const t = add(P.slupek, [-30, 62]);
-        m.nad.push(linia(P.slupek, t, `stroke="${C2}" stroke-width="12" stroke-linecap="round"`),
-          `<g transform="rotate(-14 ${f1(t[0])} ${f1(-t[1])})"><rect x="${f1(t[0] - 72)}" y="${f1(-t[1] - 46)}" width="144" height="92" rx="10" fill="${G0}"/><rect x="${f1(t[0] - 63)}" y="${f1(-t[1] - 37)}" width="126" height="74" rx="5" fill="#2B3A55"/>`
-          + `<rect x="${f1(t[0] - 54)}" y="${f1(-t[1] + 22)}" width="40" height="5" rx="2.5" fill="${ak}"/></g>`);
-        m.sztyca = 410; m.slupekOd = a1;
-        m.napis = { d: Lp(lerp(a0, a1, 0.36), lerp(a0, a1, 0.86)), dl: dlug(sub(a1, a0)) * 0.5, szer: 64 };
-        break;
-      }
-      case 'modul': {         // Zwift Ride: rama z dwóch trójkątów wpięta w trenażer z tyłu, przednia podpórka
-        const C = mul(sd, 480), Hg = [330, 468], Hd = [352, 362], A2 = [-332, 30], SS = mul(sd, 410), Fp = [430, F + 40];
-        m.czesci.push({ k: 'ty', d: Lp(A2, [0, 0]), w: 24 }, { k: 'wi', d: Lp(A2, SS), w: 18 });
-        m.czesci.push({ k: 'wd', d: Q(add(Hd, [6, -10]), [430, 120], Fp), w: 34 });
-        m.czesci.push({ k: 'gr', d: Lp(mul(sd, 458), Hg), w: 34 }, { k: 'dl', d: Lp([0, 0], Hd), w: 52 }, { k: 'ps', d: Lp([0, 0], C), w: 40 }, { k: 'st', d: Lp(add(Hg, [-2, 6]), Hd), w: 54 });
-        const Fz = F, X = (dx, dy) => [A2[0] + dx, Fz + dy], H = A2[1] - Fz;
-        m.pod.push(`<path d="M${pt(X(-230, 14))}L${pt(X(190, 14))}" stroke="${C2}" stroke-width="24" stroke-linecap="round"/>`, stopka(A2[0] - 234, Fz, 40), stopka(A2[0] + 194, Fz, 40));
-        const c = X(-130, 150);
-        m.pod.push(kolo(c, 100, `fill="${G2}"`), kolo(c, 86, `fill="none" stroke="${G4}" stroke-width="8"`), akcentLuk(c, 72, ak, 6, -140), kolo(c, 28, `fill="${C2}"`));
-        m.pod.push(`<path d="M${pt(X(-60, 26))}L${pt(X(44, 26))}L${pt(X(20, H - 6))}L${pt(X(-30, H - 6))}Z" fill="${C1}" stroke="${C1}" stroke-width="10" stroke-linejoin="round"/>`);
-        m.pod.push(`<rect x="${f1(Fp[0] - 80)}" y="${f1(-(F + 34))}" width="160" height="34" rx="10" fill="${G2}"/>`, stopka(Fp[0] - 60, F, 30), stopka(Fp[0] + 60, F, 30));
-        m.pod.push(kolo(A2, 40, `fill="${C3}"`), kolo(A2, 24, 'fill="#6E788A"'));
-        m.pod.push(`<path d="M${pt(add([0, 0], [6, P.zebatka]))}L${pt(add(A2, [0, 40]))}M${pt(add([0, 0], [10, -P.zebatka]))}L${pt(add(A2, [4, -40]))}" fill="none" stroke="#5A6376" stroke-width="7" stroke-linecap="round" stroke-dasharray="9 5"/>`);
-        m.zebatka = true; m.sztyca = 460; m.slupekOd = Hg;
-        m.napis = { d: Lp(lerp([0, 0], Hd, 0.18), lerp([0, 0], Hd, 0.86)), dl: dlug(Hd) * 0.68, szer: 52 };
-        break;
-      }
-      default: {              // Grzbiet — Wahoo KICKR Bike: szeroka „rura górna”, dwie nogi do tyłu z kółkami, pas do koła zamachowego
-        const C = mul(sd, 470), H = [300, 452], c = [-215, -70], gr = [add(C, [-24, -10]), [60, 500], [200, 478], H];
-        m.czesci.push({ k: 'dl', d: Q(H, [170, 180], [0, 0]), w: 60 }, { k: 'ps', d: Lp([0, 0], C), w: 54 }, { k: 'gr', d: sciezkaC(gr), w: 76 });
-        m.pod.push(linia([-250, -170], [-556, F + 26], `stroke="${C2}" stroke-width="34" stroke-linecap="round"`), kolo([-566, F + 24], 24, `fill="${G0}"`), kolo([-566, F + 24], 8, `fill="${G5}"`));
-        m.pod.push(linia([20, -150], [470, F + 26], `stroke="${C2}" stroke-width="34" stroke-linecap="round"`), `<rect x="402" y="${f1(-(F + 30))}" width="136" height="30" rx="9" fill="${G2}"/>`, stopka(420, F, 30), stopka(520, F, 30));
-        m.pod.push(kolo(c, 135, `fill="${G2}"`), kolo(c, 120, `fill="none" stroke="${G4}" stroke-width="9"`), akcentLuk(c, 104, ak, 7, -150), kolo(c, 30, `fill="${C2}"`), kolo(c, 10, `fill="${G5}"`));
-        m.pod.push(pasek([0, 0], 56, c, 26, `stroke="${G0}" stroke-width="6"`));
-        m.sztyca = 450; m.slupekOd = H;
-        const p = wycinekC(gr, 0.14, 0.9);
-        m.napis = { d: sciezkaC(p), dl: dlC(p), szer: 76 };
-      }
-    }
+    // Moduł — Zwift Ride: rama z dwóch trójkątów wpięta w trenażer z tyłu, przednia podpórka. Jedyny rower smart od 6.12.2026
+    // (decyzja Fryderyka: zakładka „Rower smart” wypadła, Moduł stoi w zakładce Trenażer z oznaczeniem „Smart bike”)
+      const C = mul(sd, 480), Hg = [330, 468], Hd = [352, 362], A2 = [-332, 30], SS = mul(sd, 410), Fp = [430, F + 40];
+      m.czesci.push({ k: 'ty', d: Lp(A2, [0, 0]), w: 24 }, { k: 'wi', d: Lp(A2, SS), w: 18 });
+      m.czesci.push({ k: 'wd', d: Q(add(Hd, [6, -10]), [430, 120], Fp), w: 34 });
+      m.czesci.push({ k: 'gr', d: Lp(mul(sd, 458), Hg), w: 34 }, { k: 'dl', d: Lp([0, 0], Hd), w: 52 }, { k: 'ps', d: Lp([0, 0], C), w: 40 }, { k: 'st', d: Lp(add(Hg, [-2, 6]), Hd), w: 54 });
+      const Fz = F, X = (dx, dy) => [A2[0] + dx, Fz + dy], H = A2[1] - Fz;
+      m.pod.push(`<path d="M${pt(X(-230, 14))}L${pt(X(190, 14))}" stroke="${C2}" stroke-width="24" stroke-linecap="round"/>`, stopka(A2[0] - 234, Fz, 40), stopka(A2[0] + 194, Fz, 40));
+      const c = X(-130, 150);
+      m.pod.push(kolo(c, 100, `fill="${G2}"`), kolo(c, 86, `fill="none" stroke="${G4}" stroke-width="8"`), akcentLuk(c, 72, ak, 6, -140), kolo(c, 28, `fill="${C2}"`));
+      m.pod.push(`<path d="M${pt(X(-60, 26))}L${pt(X(44, 26))}L${pt(X(20, H - 6))}L${pt(X(-30, H - 6))}Z" fill="${C1}" stroke="${C1}" stroke-width="10" stroke-linejoin="round"/>`);
+      m.pod.push(`<rect x="${f1(Fp[0] - 80)}" y="${f1(-(F + 34))}" width="160" height="34" rx="10" fill="${G2}"/>`, stopka(Fp[0] - 60, F, 30), stopka(Fp[0] + 60, F, 30));
+      m.pod.push(kolo(A2, 40, `fill="${C3}"`), kolo(A2, 24, 'fill="#6E788A"'));
+      m.pod.push(`<path d="M${pt(add([0, 0], [6, P.zebatka]))}L${pt(add(A2, [0, 40]))}M${pt(add([0, 0], [10, -P.zebatka]))}L${pt(add(A2, [4, -40]))}" fill="none" stroke="#5A6376" stroke-width="7" stroke-linecap="round" stroke-dasharray="9 5"/>`);
+      m.zebatka = true; m.sztyca = 460; m.slupekOd = Hg;
+      m.napis = { d: Lp(lerp([0, 0], Hd, 0.18), lerp([0, 0], Hd, 0.86)), dl: dlug(Hd) * 0.68, szer: 52 };
     return m;
   }
 
@@ -895,7 +816,7 @@
 
   function rysujSmart(rower, o, w, id, vb) {
     const G = geometriaSmart(rower.ustawienie), P = G.P, kol = w.kolor, ak = akcentMalowania(kol);
-    const m = modelSmart(w.smart, G, ak), kap = 'stroke-linecap="round" stroke-linejoin="round"';
+    const m = modelSmart(G, ak), kap = 'stroke-linecap="round" stroke-linejoin="round"';
     const b = { x: -640, y: -(P.siodlo[1] + 60), w: 1300, h: P.siodlo[1] + 60 - P.ziemia + 20 };
     const mal = S.malowanie(kol, b, id), lk = lakier(id, m.czesci, kol, kap, b), out = [];
     out.push(`<defs>${mal.defs}${defsWykonczenia(id, b)}<g id="${id}-lak">${mal.tlo}${nakladkaWykonczenia(kol.wykonczenie, id, b)}</g>${lk.defs}<path id="${id}-dt" d="${m.napis.d}"/></defs>`);

@@ -1,9 +1,9 @@
 /* Kreator roweru — widok „Dostosuj rower” w oknie profilu (6.12.2026). Projekt: docs/kreator-roweru.md.
  *
  * Widok-dziecko Sprzętu (rejestr sekcji w app.js, rodzic: 'sprzet'): ‹, Anuluj i Esc wracają do Garażu bez zapisu,
- * „Zapisz” zapisuje i wraca. Układ: na górze trzy tryby Szosa · Trenażer · Rower smart (6.12.2026, trzecia runda), pod nimi
+ * „Zapisz” zapisuje i wraca. Układ: na górze dwa tryby Szosa · Trenażer (rower smart Moduł to szósty kafelek trenażera), pod nimi
  * SCENA — nazwa (najważniejsza, zawsze na widoku), duży rysunek i podsumowanie — oraz opcje w podzakładkach TRYBU:
- * szosa Rama · Koła · Kolor, trenażer Trenażer · Rama · Koło · Kolor (koło = samo przednie), smart Model · Kolor.
+ * szosa Rama · Koła · Kolor, trenażer Trenażer · Rama · Koło · Kolor (koło = samo przednie), Moduł Trenażer · Kolor.
  * Podgląd zmienia się od razu, Garaż dopiero po „Zapisz” i potwierdzeniu w okienku „Teraz → Nowy” (app.js, #tp-pyt-wyglad);
  * do tego czasu stopka mówi „Niezapisane zmiany”. ‹, Anuluj i Esc porzucają szkic — rower zostaje taki, jaki był.
  * „Dodaj rower” otwiera ten sam widok jako „Nowy rower”: pusta nazwa, zapis bez okienka (nie ma czego stracić).
@@ -14,10 +14,11 @@
   const K = {};
   // podzakładki trybu — kolejność = kolejność wyborów: najpierw to, co wyróżnia tryb (trenażer, model), kolor zawsze na końcu
   const Z = { rama: { id: 'rama', nazwa: 'Rama', ikona: 'bicycle' }, kola: { id: 'kola', nazwa: 'Koła', ikona: 'tire' }, kolor: { id: 'kolor', nazwa: 'Kolor', ikona: 'palette' },
-    trenazer: { id: 'trenazer', nazwa: 'Trenażer', ikona: 'gauge' }, smart: { id: 'smart', nazwa: 'Model', ikona: 'person-simple-bike' } };
-  const ZAKLADKI = { szosa: [Z.rama, Z.kola, Z.kolor], trenazer: [Z.trenazer, Z.rama, { ...Z.kola, nazwa: 'Koło' }, Z.kolor], smart: [Z.smart, Z.kolor] };
+    trenazer: { id: 'trenazer', nazwa: 'Trenażer', ikona: 'gauge' } };
+  // Moduł (rower smart) to gotowy rower: rama i koło są jego częścią, więc zostaje wybór trenażera (powrót do zwykłego) i kolor
+  const ZAKLADKI = { szosa: [Z.rama, Z.kola, Z.kolor], trenazer: [Z.trenazer, Z.rama, { ...Z.kola, nazwa: 'Koło' }, Z.kolor], smart: [Z.trenazer, Z.kolor] };
   // co z wyglądu WIDAĆ w danym trybie — tylko to się zapisuje i tylko to liczy się jako zmiana; reszta zostaje z wejścia
-  // (przeskok Szosa → Smart → Szosa nie zostawia „Niezapisanych zmian”, a wybory z innych trybów nie giną do zamknięcia)
+  // (przeskok Szosa → Trenażer → Szosa nie zostawia „Niezapisanych zmian”, a wybory z innych trybów nie giną do zamknięcia)
   const WIDAC = { szosa: ['rama', 'kola', 'kolor', 'napis'], trenazer: ['tryb', 'trenazer', 'rama', 'kola', 'kolor', 'napis'], smart: ['tryb', 'smart', 'kolor', 'napis'] };
   const cichoRuch = () => !!(global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -28,6 +29,7 @@
   let nazwaDotknieta = false, wpisano = false;   // błąd nazwy pokazujemy po wyjściu z pola, ale tylko gdy coś w nim wpisano
 
   const typ = () => S.typRoweru(rower, rower.wyglad);
+  const tryb = () => (typ() === 'smart' ? 'trenazer' : typ());     // przełącznik na górze: Moduł stoi pod „Trenażer”
   const zakladki = () => ZAKLADKI[typ()];
   const stan = () => {
     const t = typ(), w = {};
@@ -69,7 +71,7 @@
     el.scena.style.setProperty('--rk-barwa', w.kolor.wzor === 'jednolity' ? w.kolor.barwy[0] : S.barwaPodNapisem(w.kolor));
     const wz = w.kolor.wzor === 'jednolity' ? `${S.nazwaBarwy(w.kolor.barwy[0])}` : S.wzor(w.kolor.wzor).nazwa;
     const t = typ(), wart = { rama: S.rama(w.rama).nazwa, kola: t === 'trenazer' ? S.zestaw(koloPrzod()).nazwa : S.zestaw(w.kola).nazwa, kolor: wz,
-      trenazer: S.trenazer(w.trenazer).nazwa, smart: S.smart(w.smart).nazwa };
+      trenazer: t === 'smart' ? S.smart(w.smart).nazwa : S.trenazer(w.trenazer).nazwa };
     el.podsum.querySelectorAll('[data-zak]').forEach((b) => { b.lastChild.textContent = wart[b.dataset.zak]; });
     poZmianie();
   }
@@ -81,26 +83,31 @@
   const kafel = (w, zaznaczony, rys, tytul, pod, aria) => h('button', { type: 'button', role: 'radio', class: 'rk-opcja', 'data-w': w, 'aria-checked': String(zaznaczony), tabindex: zaznaczony ? '0' : '-1', 'aria-label': aria || tytul },
     h('span', { class: 'rk-opcja-rys', 'aria-hidden': 'true' }), h('span', { class: 'rk-opcja-t' }, h('b', { text: tytul }), pod ? h('small', { text: pod }) : null), ptaszek());
 
-  // trenażer: kafelek w kadrze „tył” — trenażer i tylny trójkąt powiększone, bo przy całym rowerze trenażer byłby drobiazgiem
+  // trenażer: kafelek w kadrze „tył” — trenażer i tylny trójkąt powiększone, bo przy całym rowerze trenażer byłby drobiazgiem.
+  // Szósty kafelek to rower smart Moduł (decyzja Fryderyka 6.12.2026: osobny tryb „Rower smart” wypadł) — cały rower,
+  // z plakietką „Smart bike”. Wybór Modułu zabiera zakładki Rama i Koło (są częścią gotowego roweru), wybór trenażera je oddaje
   function panelTrenazer(k) {
-    const g = h('div', { class: 'rk-siatka', role: 'radiogroup', 'aria-label': 'Model trenażera' });
+    const g = h('div', { class: 'rk-siatka', role: 'radiogroup', 'aria-label': 'Model trenażera' }), smart = typ() === 'smart';
     S.TRENAZERY.forEach((t) => {
-      const b = kafel(t.id, t.id === rower.wyglad.trenazer, null, t.nazwa, t.cecha);
-      b.firstChild.innerHTML = S.rysuj(rower, { id: `rk-t-${t.id}`, napis: false, kadr: 'tyl', wyglad: { ...rower.wyglad, trenazer: t.id } }).svg;
+      const b = kafel(t.id, !smart && t.id === rower.wyglad.trenazer, null, t.nazwa, t.cecha);
+      b.firstChild.innerHTML = S.rysuj(rower, { id: `rk-t-${t.id}`, napis: false, kadr: 'tyl', wyglad: { ...rower.wyglad, tryb: 'trenazer', trenazer: t.id } }).svg;
       g.append(b);
     });
-    grupa(g, (id) => { if (id === rower.wyglad.trenazer) return; zaznacz(g, id); zmien(() => { rower.wyglad = { ...rower.wyglad, trenazer: id }; }, 'rk-wej'); });
-    k.append(g);
-  }
-  // rower smart: gotowy model — zastępuje trenażer, ramę i koła; kolor i napis zostają
-  function panelSmart(k) {
-    const g = h('div', { class: 'rk-siatka', role: 'radiogroup', 'aria-label': 'Model roweru smart' });
     S.SMARTY.forEach((t) => {
-      const b = kafel(t.id, t.id === rower.wyglad.smart, null, t.nazwa, t.cecha);
-      b.firstChild.innerHTML = S.rysuj(rower, { id: `rk-s-${t.id}`, napis: false, wyglad: { ...rower.wyglad, smart: t.id } }).svg;
+      const b = kafel(`smart-${t.id}`, smart && t.id === rower.wyglad.smart, null, t.nazwa, t.cecha, `${t.nazwa}, smart bike`);
+      b.classList.add('rk-opcja-smart');
+      b.firstChild.innerHTML = S.rysuj(rower, { id: `rk-s-${t.id}`, napis: false, wyglad: { ...rower.wyglad, tryb: 'smart', smart: t.id } }).svg;
+      b.firstChild.after(h('span', { class: 'rk-smart-znak', 'aria-hidden': 'true' }, ik('monitor-play', 'fill'), h('span', { text: 'Smart bike' })));
       g.append(b);
     });
-    grupa(g, (id) => { if (id === rower.wyglad.smart) return; zaznacz(g, id); zmien(() => { rower.wyglad = { ...rower.wyglad, smart: id }; }, 'rk-wej'); });
+    grupa(g, (id) => {
+      const sm = id.startsWith('smart-'), w = sm ? { tryb: 'smart', smart: id.slice(6) } : { tryb: 'trenazer', trenazer: id };
+      if (sm === (typ() === 'smart') && (sm ? w.smart === rower.wyglad.smart : id === rower.wyglad.trenazer)) return;
+      const zmianaZakladek = sm !== (typ() === 'smart');
+      zaznacz(g, id);
+      zmien(() => { rower.wyglad = { ...rower.wyglad, ...w }; if (zmianaZakladek) budujZakladki(); }, 'rk-wej');
+      if (zmianaZakladek) ustawPasek();
+    });
     k.append(g);
   }
 
@@ -257,7 +264,7 @@
   }
   let ostatniWzor = 'gwiazdy';
 
-  const PANELE = { rama: panelRama, kola: panelKola, kolor: panelKolor, trenazer: panelTrenazer, smart: panelSmart };
+  const PANELE = { rama: panelRama, kola: panelKola, kolor: panelKolor, trenazer: panelTrenazer };
   // przebudowa panelu bez animacji wejścia; fokus wraca na ten sam element w nowym drzewie
   function przerysujPanel(fokusNa) {
     const a = document.activeElement, mialFokus = a && el.panel.contains(a);
@@ -296,11 +303,12 @@
     el.podsum.replaceChildren(...zk.map((z) => h('button', { type: 'button', class: 'rk-chip', 'data-zak': z.id, 'aria-label': z.nazwa }, ik(z.ikona, 'bold'), h('span'))));
     el.podsum.dataset.ile = String(zk.length);
   }
-  // tryb: Szosa · Trenażer · Rower smart — rodzaj w danych i wyglad.tryb; panel wraca na pierwszą zakładkę trybu
+  // tryb: Szosa · Trenażer — rodzaj w danych; wyglad.tryb (zwykły trenażer czy Moduł) zostaje, więc powrót na Trenażer
+  // przywraca to, co było wybrane. Panel wraca na pierwszą zakładkę trybu
   function ustawTyp(id) {
-    const T = S.TYPY.find((x) => x.id === id); if (!T || id === typ()) return;
+    const T = S.TYPY.find((x) => x.id === id); if (!T || id === tryb()) return;
     zaznacz(el.rodzaj, id);
-    zmien(() => { rower.rodzaj = T.rodzaj; if (id !== 'szosa') rower.wyglad = { ...rower.wyglad, tryb: id }; zakladka = zakladki()[0].id; budujZakladki(); }, 'rk-wej');
+    zmien(() => { rower.rodzaj = T.rodzaj; zakladka = zakladki()[0].id; budujZakladki(); }, 'rk-wej');
     nowyPanel(); ustawPasek();
   }
 
@@ -366,13 +374,12 @@
       kolor = { wzor: wz.id, barwy: wz.id === 'moro' ? wz.barwy.slice() : b, wykonczenie: los(S.WYKONCZENIA).id };
       ostatniWzor = wz.id;
     }
-    // w obrębie trybu: szosa — rama i koła, trenażer — trenażer, rama i przednie koło, smart — model; napis zostaje, jak nazwa
+    // w obrębie trybu: szosa — rama i koła, trenażer — trenażer, rama i przednie koło, Moduł — sam kolor; napis zostaje, jak nazwa
     const t = typ(), kola = S.KOLA.filter((z) => t !== 'trenazer' || z.przod.typ === z.tyl.typ);
     zmien(() => {
       const w = { ...rower.wyglad, kolor };
       if (t !== 'smart') { w.rama = los(S.RAMY).id; w.kola = los(kola).id; }
       if (t === 'trenazer') w.trenazer = los(S.TRENAZERY).id;
-      if (t === 'smart') w.smart = los(S.SMARTY).id;
       rower.wyglad = w;
     }, 'rk-wej');
     slot = naN ? czesciMalowania().length : 0;
@@ -390,15 +397,15 @@
     jednolita = c.wzor === 'jednolity' ? c.barwy[0] : (S.RODZAJE[rower.rodzaj] || S.RODZAJE.szosa).kolor;
     ostatniWzor = c.wzor === 'jednolity' ? 'gwiazdy' : c.wzor;
 
-    // tryby: Szosa · Trenażer · Rower smart (barwa — rodzaju w danych; smart to rodzaj „trenazer”). Wąsko „Rower smart” → „Smart”
+    // tryby: Szosa · Trenażer (barwa — rodzaju w danych; Moduł to rodzaj „trenazer”, więc stoi pod Trenażerem)
     el = {};
-    const t0 = typ();
+    const t0 = tryb();
     el.rodzaj = h('div', { class: 'rk-rodzaj', role: 'radiogroup', 'aria-label': 'Rodzaj roweru' },
       S.TYPY.map((T) => {
         const rd = S.RODZAJE[T.rodzaj], on = T.id === t0;
         return h('button', { type: 'button', role: 'radio', 'data-w': T.id, 'aria-checked': String(on), tabindex: on ? '0' : '-1', 'aria-label': T.nazwa, style: `--k:${rd.kolor};--k-tlo:${rd.tlo}` },
           h('span', { class: 'rk-rodzaj-ik' }, ik(T.ikona, 'bold')),
-          T.krotko ? h('span', { class: 'rk-rodzaj-n' }, h('span', { class: 'rk-pelna', text: T.nazwa }), h('span', { class: 'rk-krotka', text: T.krotko })) : h('span', { class: 'rk-rodzaj-n', text: T.nazwa }));
+          h('span', { class: 'rk-rodzaj-n', text: T.nazwa }));
       }));
     grupa(el.rodzaj, (id) => ustawTyp(id));
 
