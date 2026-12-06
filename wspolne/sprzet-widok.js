@@ -1,11 +1,12 @@
 /* Sprzęt — widok sekcji w oknie profilu. 5.12.2026 Fryderyk wybrał propozycję A „Garaż” i podzielił ją na trzy zakładki:
- *   A Garaż       — karuzela rowerów, na końcu puste okienko „Dodaj rower” (na razie nieczynne); „Usuń rower” w prawym
+ *   A Garaż       — karuzela rowerów, na końcu okienko „Dodaj rower” (do 6 rowerów); „Usuń rower” w prawym
  *                   górnym rogu karty, data „Od …” pod rodzajem roweru (układ Fryderyka z 6.12.2026)
  *   B Części      — części wybranego roweru (zakładki rowerów): zużycie, szczegóły, „Wymieniono” / „Cofnij”
  *   C Wyposażenie — trenażer (kalibracja), kask. Licznik i pas tętna NIE tutaj — przyszła sekcja „Connectors”
  * Wybrany rower jest wspólny dla A i B. Zakładki: dotknięcie, ← → w pasku zakładek, a z klawiatury fizycznej litery
  * A, B, C (w całym widoku, poza polem tekstowym i gdy nad oknem nie stoi inne okienko).
- * Kopia robocza żyje do zamknięcia widoku — „Zapisz” jest wyłączone; zapis powstanie razem z dodawaniem roweru.
+ * Kopia robocza żyje do zamknięcia widoku. „Zapisz” Sprzętu zapisuje usunięcia i wymiany (6.12.2026); rower zbudowany albo
+ * dodany w kreatorze jest już zapisany — kreator dokłada go i do kopii, i do stanu wyjściowego, więc nie robi tu „zmiany”.
  */
 (function (global) {
   'use strict';
@@ -18,8 +19,13 @@
   let dane, dzis, korzen, pasek, tresc, toast, toastT, przedCofnij = null, zegar = 0;
   let zakladka = 'garaz';          // pamiętana do przeładowania strony — jak Tętno · Moc w strefach
   let rower = 0;                   // wybrany rower: wspólny dla Garażu i Części
+  let naDodaj = false;             // karuzela stała na okienku „Dodaj rower” — powrót z kreatora („Anuluj”) wraca tam, nie na rower
   let odswiez = () => {};
   let sprzatanie = [];             // obserwatory do odpięcia przy przerysowaniu
+  let baza = null;                 // stan zapisany — „Niezapisane zmiany”, gdy kopia robocza się od niego różni
+  let poPowrocie = '';             // komunikat do pokazania po powrocie z kreatora („Dodano rower · …”)
+  const odcisk = (x) => JSON.stringify(x);
+  V.zmienione = () => !!dane && !!baza && odcisk(dane) !== odcisk(baza);
 
   // ───── drobne klocki ─────
   const ikona = (nazwa, waga) => {
@@ -78,9 +84,13 @@
   function zmiana(tekst, f) {
     const przed = { dane: S.kopia(dane), rower };
     f();
-    przedCofnij = przed; toastT.textContent = tekst; toast.hidden = false;
+    przedCofnij = przed; pokazToast(tekst, true);
+    odswiez(); zgloszenie();
+  }
+  const zgloszenie = () => { if (nawigacja.zmiana) nawigacja.zmiana(); };
+  function pokazToast(tekst, zCofnij) {
+    toastT.textContent = tekst; toast.querySelector('button').hidden = !zCofnij; toast.hidden = false;
     clearTimeout(zegar); zegar = setTimeout(() => { toast.hidden = true; przedCofnij = null; }, 6000);
-    odswiez();
   }
   function wymien(wlId, czId) {
     const wl = S.wlasciciel(dane, wlId), c = wl && wl.czesci.find((x) => x.id === czId);
@@ -94,7 +104,7 @@
     if (!przedCofnij) return;
     const naPasku = toast.contains(document.activeElement);
     dane = przedCofnij.dane; rower = przedCofnij.rower; przedCofnij = null; toast.hidden = true; clearTimeout(zegar);
-    przerysuj();
+    przerysuj(); zgloszenie();
     if (naPasku) { const z = pasek.querySelector('[aria-selected="true"]'); if (z) z.focus({ preventScroll: true }); }   // pasek znika — fokus nie spada na body
   }
   // przerysowanie bieżącej zakładki po zmianie danych: bez animacji wejścia, z zachowaniem rozwiniętego wiersza
@@ -111,12 +121,11 @@
   // ═════════════════════════════ A · GARAŻ ═════════════════════════════
   function kartaRoweru(r) {
     const rd = S.RODZAJE[r.rodzaj], s = stanRoweru(r);
-    // rysunek jest wejściem do kreatora („Dostosuj”, 6.12.2026); trenażer czeka na swój kreator — do tego czasu nieczynny
-    const nieczynny = r.rodzaj === 'trenazer';
+    // rysunek jest wejściem do kreatora („Dostosuj”, 6.12.2026) — szosy, trenażera i roweru smart
     const obraz = h('span', { class: 'sp-a-obraz', 'aria-hidden': 'true' });
     obraz.innerHTML = S.svg(r, { id: `sp-r-${r.id}` }).svg;
-    const rys = h('button', { class: 'sp-a-rys', type: 'button', tabindex: '-1', 'aria-label': `Dostosuj rower · ${r.nazwa}`, 'aria-disabled': nieczynny ? 'true' : null },
-      obraz, h('span', { class: 'sp-a-dost', 'aria-hidden': 'true' }, ik(nieczynny ? 'lock-simple' : 'paint-brush', 'bold'), h('span', { text: 'Dostosuj' })));
+    const rys = h('button', { class: 'sp-a-rys', type: 'button', tabindex: '-1', 'aria-label': `Dostosuj rower · ${r.nazwa}` },
+      obraz, h('span', { class: 'sp-a-dost', 'aria-hidden': 'true' }, ik('paint-brush', 'bold'), h('span', { text: 'Dostosuj' })));
     return h('article', { class: 'sp-a-karta', 'data-rower': r.id, style: `--k:${rd.kolor};--k-tlo:${rd.tlo}`, 'aria-label': r.nazwa },
       // góra karty: po lewej rodzaj i pod nim „Od …”, po prawej „Usuń rower” (czynny tylko na aktywnej karcie)
       h('div', { class: 'sp-a-karta-g' },
@@ -129,15 +138,18 @@
         h('div', {}, h('dt', { text: 'Dystans' }), h('dd', {}, jedn(S.km(r.km), 'km'))),
         h('div', {}, h('dt', { text: 'Czas' }), h('dd', {}, czasEl(r.czas))),
         h('div', {}, h('dt', { text: 'Jazdy' }), h('dd', {}, jedn(String(r.jazdy)))),
-        h('div', {}, h('dt', { text: 'Masa' }), h('dd', {}, jedn(S.kg(r.masa), 'kg')))));
+        h('div', {}, h('dt', { text: 'Masa' }), h('dd', {}, r.masa == null ? jedn('—') : jedn(S.kg(r.masa), 'kg')))));     // nowy rower: masy nie znamy
   }
   function garaz(k) {
     const R = dane.rowery, n = R.length;
     const tor = h('div', { class: 'sp-a-tor', tabindex: '0', role: 'group', 'aria-label': 'Rowery' });
     R.forEach((r) => tor.append(kartaRoweru(r)));
-    // puste okienko na końcu karuzeli — dodawanie roweru przyjdzie w następnym kroku, do tego czasu nieczynne
+    // okienko na końcu karuzeli: „Dodaj rower” otwiera kreator jako „Nowy rower”; przy komplecie — nieczynne, z powodem
+    const pelno = n >= S.MAKS_ROWEROW;
     tor.append(h('div', { class: 'sp-a-karta sp-a-nowy', 'data-nowy': '' },
-      h('button', { class: 'sp-a-dodaj', type: 'button', 'aria-disabled': 'true', tabindex: '-1' }, h('span', { class: 'sp-a-plus', 'aria-hidden': 'true' }, ik('plus', 'bold')), h('span', { text: 'Dodaj rower' }))));
+      h('button', { class: 'sp-a-dodaj', type: 'button', 'aria-disabled': pelno ? 'true' : null, tabindex: '-1' },
+        h('span', { class: 'sp-a-plus', 'aria-hidden': 'true' }, ik(pelno ? 'lock-simple' : 'plus', 'bold')), h('span', { text: 'Dodaj rower' }),
+        pelno ? h('small', { class: 'sp-a-limit', text: `Najwyżej ${S.MAKS_ROWEROW} rowerów` }) : null)));
     const karty = [...tor.children];                       // n rowerów + okienko „Dodaj rower” (miejsce n)
     const lewo = h('button', { class: 'sp-a-strz lewo', type: 'button', 'aria-label': 'Poprzedni' }, ik('caret-left', 'bold'));
     const prawo = h('button', { class: 'sp-a-strz prawo', type: 'button', 'aria-label': 'Następny' }, ik('caret-right', 'bold'));
@@ -145,7 +157,7 @@
       karty.map((x, i) => h('button', { type: 'button', class: i === n ? 'plus' : null, 'aria-label': i < n ? R[i].nazwa : 'Dodaj rower', 'data-i': i }, i === n ? ik('plus', 'bold') : null)));
     k.append(h('div', { class: 'sp-a-karuzela' }, tor, lewo, prawo), kropki);
 
-    let miejsce = n ? Math.min(rower, n - 1) : 0;          // miejsce w karuzeli; przy zerze rowerów — samo okienko „Dodaj rower”
+    let miejsce = naDodaj || !n ? n : Math.min(rower, n - 1);   // miejsce w karuzeli; przy zerze rowerów — samo okienko „Dodaj rower”
     const cel = (i) => { const c = karty[i]; return Math.max(0, Math.min(tor.scrollWidth - tor.clientWidth, c.offsetLeft - parseFloat(getComputedStyle(tor).paddingLeft))); };
     // przewijanie z kodu (strzałka, kropka): wybór przełącza się od razu, a tor dojeżdża płynnie. Po drodze środek toru
     // mija najpierw starą kartę — bez tej blokady wybór wracałby na chwilę do poprzedniego roweru
@@ -162,16 +174,19 @@
       return w;
     };
     function ustaw(i) {
-      miejsce = i; if (i < n) rower = i;
+      miejsce = i; naDodaj = i === n; if (i < n) rower = i;
       [...kropki.children].forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
       karty.forEach((x, j) => x.classList.toggle('aktywna', j === i));
       lewo.disabled = i === 0; prawo.disabled = i === karty.length - 1;
-      karty.forEach((x, j) => { x.querySelectorAll('.sp-a-usun, .sp-a-rys').forEach((u) => { u.tabIndex = j === i ? 0 : -1; }); });   // Tab tylko do aktywnej karty
+      karty.forEach((x, j) => { x.querySelectorAll('.sp-a-usun, .sp-a-rys, .sp-a-dodaj').forEach((u) => { u.tabIndex = j === i ? 0 : -1; }); });   // Tab tylko do aktywnej karty
     }
     let rafId = 0;
     tor.addEventListener('scroll', () => {
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
+        // widok schowany (wejście do kreatora): przeglądarka zeruje przewinięcie toru i zgłasza je jak ruch palca — wybór
+        // przeskakiwał wtedy na pierwszy rower, a „Anuluj” wracało nie tam, skąd się wyszło
+        if (!tor.clientWidth) return;
         if (jedzieDo !== null) { if (Math.abs(tor.scrollLeft - cel(jedzieDo)) > 2) return; jedzieDo = null; clearTimeout(jedzieT); }
         const w = najblizsza(); if (w !== miejsce) ustaw(w);
       });
@@ -193,10 +208,12 @@
     prawo.addEventListener('click', () => idz(miejsce + 1));
     kropki.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) idz(+b.dataset.i); });
     tor.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); idz(miejsce + (e.key === 'ArrowRight' ? 1 : -1)); } });
-    karty.forEach((x, i) => x.addEventListener('click', () => { if (i !== miejsce) idz(i); }));   // aktywne okienko „Dodaj rower” — nic (nieczynne)
+    karty.forEach((x, i) => x.addEventListener('click', () => { if (i !== miejsce) idz(i); }));   // pierwsze dotknięcie karty z boku — przewija do niej
     karty.forEach((x, i) => {
       const d = x.querySelector('.sp-a-rys');
-      if (d) d.addEventListener('click', () => { if (i === miejsce && d.getAttribute('aria-disabled') !== 'true' && nawigacja.dostosuj) nawigacja.dostosuj(S.kopia(R[i])); });
+      if (d) d.addEventListener('click', () => { if (i === miejsce && nawigacja.dostosuj) nawigacja.dostosuj(S.kopia(R[i])); });
+      const nw = x.querySelector('.sp-a-dodaj');
+      if (nw) nw.addEventListener('click', () => { if (i === miejsce && nw.getAttribute('aria-disabled') !== 'true' && nawigacja.dodaj) nawigacja.dodaj(); });
       const u = x.querySelector('.sp-a-usun'); if (!u) return;
       u.addEventListener('click', () => { if (i === miejsce) zapytajOUsuniecie(i, u); });
       // Safari (iPad) zostawia :hover na stukniętym przycisku, a po zamknięciu okienka nie przelicza go, póki kursor stoi —
@@ -257,7 +274,9 @@
     if (!R.length) { k.append(pusto('Brak rowerów')); return; }
     rower = Math.min(rower, R.length - 1);
     const pasZak = h('span', { class: 'tp-podzakladki-pasek', 'aria-hidden': 'true' });
-    const zak = h('div', { class: 'tp-podzakladki sp-rowery', role: 'tablist', 'aria-label': 'Rower', style: `grid-template-columns:repeat(${R.length},minmax(0,1fr))` },
+    // dwa rowery — dwie równe połowy; od trzech (do sześciu z „Dodaj rower”) rząd przewija się w bok, a nazwy zostają całe
+    const wiele = R.length > 2;
+    const zak = h('div', { class: 'tp-podzakladki sp-rowery', role: 'tablist', 'aria-label': 'Rower', 'data-wiele': wiele ? '' : null, style: wiele ? null : `grid-template-columns:repeat(${R.length},minmax(0,1fr))` },
       R.map((r, i) => {
         const s = stanRoweru(r);
         return h('button', { type: 'button', role: 'tab', id: `sp-rower-${r.id}`, 'aria-controls': 'sp-czesci', 'aria-selected': String(i === rower), tabindex: i === rower ? '0' : '-1', 'data-i': i },
@@ -273,7 +292,14 @@
       // pasek od ikony do końca napisu; na wąskim ekranie ikony nie ma (display: none) — wtedy od początku napisu
       const s = b.querySelector('span').getBoundingClientRect(), i = b.querySelector('i'), z = zak.getBoundingClientRect();
       const l = i && i.offsetParent ? i.getBoundingClientRect().left : s.left;
-      pasZak.style.width = `${s.right - l}px`; pasZak.style.transform = `translateX(${l - z.left}px)`;
+      pasZak.style.width = `${s.right - l}px`; pasZak.style.transform = `translateX(${l - z.left + zak.scrollLeft}px)`;   // pasek jedzie z przewijaną treścią
+    };
+    // wybrana zakładka na widoku przewijanego rzędu (z zapasem, żeby było widać, że obok jest następna)
+    const naWidoku = () => {
+      if (!wiele) return;
+      const b = zak.querySelector('[aria-selected="true"]'); if (!b) return;
+      const zap = 24, l = b.offsetLeft - zap, r = b.offsetLeft + b.offsetWidth + zap;
+      if (l < zak.scrollLeft) zak.scrollLeft = Math.max(0, l); else if (r > zak.scrollLeft + zak.clientWidth) zak.scrollLeft = r - zak.clientWidth;
     };
     const ro = global.ResizeObserver ? new ResizeObserver(ustawPasek) : null;
     if (ro) { ro.observe(zak); sprzatanie.push(() => ro.disconnect()); }
@@ -281,7 +307,7 @@
       if (i === rower) return;
       rower = i;
       zak.querySelectorAll('[role="tab"]').forEach((b, j) => { b.setAttribute('aria-selected', String(j === i)); b.tabIndex = j === i ? 0 : -1; });
-      ustawPasek(); lista.replaceChildren(); rysujListe();
+      ustawPasek(); naWidoku(); lista.replaceChildren(); rysujListe();
     }
     zak.addEventListener('click', (e) => { const b = e.target.closest('[role="tab"]'); if (b) wybierz(+b.dataset.i); });
     zak.addEventListener('keydown', (e) => {
@@ -295,7 +321,7 @@
       lista.replaceChildren(...r.czesci.map((c) => wiersz(pozycja(r, c))));
     }
     rysujListe();
-    requestAnimationFrame(ustawPasek);
+    requestAnimationFrame(() => { naWidoku(); ustawPasek(); });
   }
 
   // ═════════════════════════════ C · WYPOSAŻENIE ═════════════════════════════
@@ -367,7 +393,7 @@
   let nawigacja = {};
   V.otworz = (form, powrot, nav) => {
     nawigacja = nav || {};
-    if (!(powrot && dane)) { dane = S.zastosujZapis(S.kopia(S.PRZYKLAD)); rower = 0; }
+    if (!(powrot && dane)) { dane = S.zastosujZapis(S.kopia(S.PRZYKLAD)); baza = S.kopia(dane); rower = 0; naDodaj = false; poPowrocie = ''; }
     dzis = S.dzis();
     przedCofnij = null; clearTimeout(zegar);
     tresc = h('div', { class: 'sp-tresc' });
@@ -380,12 +406,26 @@
     form.replaceChildren(korzen);
     korzen.addEventListener('click', (e) => { const b = e.target.closest('.sp-wiecej [data-akcja="wymien"]'); if (b) wymien(b.dataset.wl, b.dataset.cz); });
     nowaZakladka();
+    if (poPowrocie) { pokazToast(poPowrocie, false); poPowrocie = ''; }
   };
 
-  // po zapisie w kreatorze: nazwa, rodzaj i wygląd roweru w kopii roboczej (zapis trwały robi kreator)
+  // po zapisie w kreatorze: nazwa, rodzaj i wygląd roweru — w kopii roboczej i w stanie zapisanym (zapis trwały zrobił kreator)
   V.zastosuj = (id, z) => {
-    const r = dane && dane.rowery.find((x) => x.id === id); if (!r) return;
-    r.nazwa = z.nazwa; r.rodzaj = z.rodzaj; r.wyglad = z.wyglad;
+    [dane, baza].forEach((d) => { const r = d && d.rowery.find((x) => x.id === id); if (r) { r.nazwa = z.nazwa; r.rodzaj = z.rodzaj; r.wyglad = z.wyglad; } });
+  };
+  // nowy rower z kreatora: na koniec Garażu, wybrany, z komunikatem po powrocie (bez „Cofnij” — usuwa się go jak każdy inny)
+  V.dodaj = (rekord) => {
+    if (!dane) return;
+    [dane, baza].forEach((d) => { if (!d.rowery.some((x) => x.id === rekord.id)) d.rowery.push(S.kopia(rekord)); });
+    rower = dane.rowery.findIndex((x) => x.id === rekord.id); naDodaj = false; zakladka = 'garaz';
+    poPowrocie = `Dodano rower · ${rekord.nazwa}`;
+  };
+  // „Zapisz” Sprzętu: usunięcia, nowe rowery i wymiany z kopii roboczej
+  V.zapisz = () => {
+    if (!dane) return { ok: false };
+    const w = S.zapiszSprzet(dane);
+    baza = S.kopia(dane);
+    return w;
   };
 
   global.SPRZET_WIDOK = V;

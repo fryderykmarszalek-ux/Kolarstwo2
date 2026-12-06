@@ -4,7 +4,7 @@ Zamówienie Fryderyka: dostosowanie rowerów z edycją. Wyraźny podział na row
 i **stacjonarne (trenażer)**; zaczynamy od szosy. Cztery części: **model ramy** (10, różne
 geometrie, inspirowane najwyższą półką), **koła** (ile trzeba, wszechstronne i unikatowe), **kolor**
 (jednolity z paletą LUB wzór z kolorami do wyboru dla każdej jego części) i — najważniejsza —
-**nazwa**. Trenażer w następnym kroku. „Dodaj rower” zostaje nieczynne.
+**nazwa**. Trenażer, rower smart i „Dodaj rower” — trzecia runda, §6 (tego samego dnia).
 
 Projekt najpierw, kod potem. Ten plik jest projektem; `CLAUDE.md` §5a trzyma z niego decyzje.
 
@@ -161,3 +161,108 @@ wyglad: {
 Wariant B: zapisujemy wybory, nie rysunek. Zapisana `rama: 'kratownica'` (model usunięty 6.12) →
 rama domyślna. Rysunek liczy się z geometrii modelu, wybranych kół
 i barw przy każdym wyświetleniu.
+
+## 6. Trenażer, rower smart, „Dodaj rower” (6.12.2026, trzecia runda)
+
+Zamówienie: trenażer „dokładnie jak szosa”, ale z zakładką wyboru modelu trenażera (kilka rodzajów, każdy
+sensowny, bez fajerwerków); **koła na trenażerze = tylko przednie**. Do tego **rower smart** — gotowa maszyna
+do jazdy wirtualnej, która zastępuje wybór trenażera, ramy i kół (ramy są z szosy, a rower smart to inna
+bajka); kolor i napis zostają. Na końcu „Dodaj rower” — ma działać.
+
+### 6.1 Rozmieszczenie
+
+```
+┌────────────────────────────────────────────────────────────┐
+│ [🛣 Szosa]   [⚡ Trenażer]   [▶ Rower smart]                │ ← jeden przełącznik, trzy tryby
+├───────────────────────┬────────────────────────────────────┤
+│  scena (bez zmian)    │ szosa:    Rama · Koła · Kolor        │
+│  nazwa · rysunek ·    │ trenażer: Trenażer · Rama · Koło · Kolor │
+│  pigułki jak zakładki │ smart:    Model · Kolor               │
+└───────────────────────┴────────────────────────────────────┘
+```
+
+- **Trzy tryby w jednym przełączniku na górze, nie przełącznik w przełączniku.** Rower smart to osobna
+  maszyna, nie „trenażer z dodatkiem” — więc stoi obok, jednym dotknięciem, bez zagnieżdżeń. W danych to
+  wciąż rodzaj `trenazer` (fiolet, błyskawica na karcie w Garażu — jazda w domu), a tryb rozstrzyga
+  `wyglad.tryb`.
+- **Zakładki idą za trybem**, scena się nie zmienia. Pierwsza zakładka trybu to jego własny wybór
+  (trenażer albo model) — po przełączeniu trybu staje się aktywna, żeby nowe opcje były od razu widać.
+- **Pigułki pod rysunkiem = zakładki trybu**: trenażer · rama · koło · kolor, przy smart — model · kolor.
+- **Losuj** losuje w obrębie trybu (trybu nie zmienia, nazwa i napis zostają).
+- **Jeden wspólny obszar rysunku dla wszystkich trybów** — przełączenie nie skaluje roweru, a karty
+  w Garażu porównują się w jednej skali.
+
+### 6.2 Trenażer — 5 modeli (trenażery bezpośrednie: tylne koło zdjęte, rama na osi trenażera)
+
+Sprzęt trenażera grafitowy, z jednym drobnym akcentem w barwie akcentu malowania (jak naklejki na
+obręczach). Przednie koło stoi na **klocku poziomującym** (~28 mm, jak CycleOps Leveling Block) — poza
+Kołyską, gdzie stoi na płycie.
+
+| Model | Inspiracja | Co go wyróżnia na rysunku |
+|---|---|---|
+| **Kolumna** | Wahoo KICKR | pionowy korpus, koło zamachowe w obudowie za osią, długie składane nogi, uchwyt do noszenia |
+| **Skrzydło** | Tacx NEO 2T | zamknięta obudowa w kształcie grotu, składane „skrzydło” nóg, pas wyścigowy na tylnym panelu |
+| **Szkielet** | Elite Suito | wysoki, wąski stelaż, **koło zamachowe na górze** na pasku, wstawka z drewna bukowego, szeroki uchwyt |
+| **Zamach** | Zwift Hub (licencja JetBlack Volt) | **odsłonięte koło zamachowe** ze szprychami — widać, co się kręci |
+| **Kołyska** | płyty bujające (Velocity Rocker, KOM RPV2) | niski trenażer na **płycie pod całym rowerem**, płozy bujające pod spodem, kółka z tyłu, pasek przedniego koła |
+
+- Zakładka **Koło**: kafelki pokazują **przednie** koło zestawu; „Czasówka” wypada (jej przód to te same trzy
+  ramiona co „Trzy ramiona”). Zapisana „Czasówka” na trenażerze = zaznaczone „Trzy ramiona”.
+- Kafelki trenażera: **twój rower w kadrze na tył** (trenażer i tylny trójkąt) — sam trenażer bez roweru nie
+  mówi, jak to będzie wyglądało, a cały rower w małym kafelku chowa trenażer.
+
+### 6.3 Rower smart — 5 modeli (malowanie na korpusie; regulacja z ustawienia zawodnika)
+
+Siodło i kierownica stoją tam, gdzie każe `ustawienie` (wysokość siodła, cofnięcie, zasięg, różnica) —
+rowery smart reguluje się pod zawodnika, więc rysunek też. Napis biegnie po głównej belce modelu.
+
+| Model | Inspiracja | Co go wyróżnia na rysunku |
+|---|---|---|
+| **Grzbiet** | Wahoo KICKR Bike | szeroka „rura górna” jako kręgosłup, dwie nogi wysunięte do tyłu z kółkami, regulowane stopki, pas do koła zamachowego |
+| **Łuk** | Tacx NEO Bike Plus | jeden łuk-skorupa od stopy do stopy, **bez widocznego koła zamachowego** (wirtualne), linia światła, ekranik na kierownicy |
+| **Wiatrak** | Wattbike Pro/Trainer | **wentylator powietrzny** w klatce z przodu, długa niska belka |
+| **Studio** | rowery studyjne (Stages SB20 — 23 kg koła zamachowego na pasku) | ciężkie koło zamachowe z przodu pod osłoną, stalowa kolumna, uchwyt na tablet |
+| **Moduł** | Zwift Ride | **rama z dwóch trójkątów** jak w szosie, wpięta w trenażer z tyłu, przednia podpórka, klucz w ramie |
+
+### 6.4 „Dodaj rower”
+
+- Okienko na końcu karuzeli staje się czynne: dotknięcie (na aktywnym okienku) otwiera kreator z tytułem
+  **„Nowy rower”**. Start: szosa, nazwa pusta (podpowiedź „Nazwa roweru”) — nazwa jest najważniejsza, więc
+  nie wymyślamy jej za Fryderyka. Tryb wybiera się przełącznikiem na górze.
+- Stopka od początku mówi „Niezapisane zmiany”, „Zapisz” czynne. Pusta nazwa → „Wpisz nazwę”. **Bez okienka
+  „Teraz → Nowy”** — nie ma „teraz”, a dodanie niczego nie niszczy.
+- Zapis → powrót do Garażu na kartę nowego roweru, pasek „Dodano rower · Nazwa”. Nowy rower: 0 km, 0 jazd,
+  masa „—”, od dziś, części według trybu (szosa: łańcuch, kaseta, opony, klocki, owijka; trenażer: łańcuch,
+  kaseta, stery, owijka; smart: owijka — rowery smart nie mają łańcucha ani kasety).
+- **Najwyżej 6 rowerów** — potem okienko jest nieczynne z podpisem „Najwyżej 6 rowerów”.
+- „Anuluj” z nowego roweru wraca na okienko „Dodaj rower”, nie na pierwszy rower (wyszło w sondzie: schowany
+  Garaż zerował przewinięcie karuzeli i wybór skakał na rower 0).
+
+### 6.5 Zapis — „każde okno zapisuje to, co w nim zmieniono”
+
+- **Kreator** zapisuje rower, który buduje: wygląd, nazwę, rodzaj — a przy nowym rowerze cały rower.
+  Od razu na stałe (`k2.rowery`).
+- **Garaż** (usuwanie roweru, „Wymieniono”, „Skalibrowano”) — kopia robocza z „Cofnij”, a na stałe dopiero
+  **„Zapisz” Sprzętu**, które od teraz działa: czynne przy zmianach, stopka „Niezapisane zmiany”, tło nie
+  zamyka okna. Po zapisie powrót do profilu (jak w każdej sekcji).
+- `k2.rowery` w wersji 2: `rowery` (nazwa, rodzaj, wygląd na rower — jak w wersji 1), `dodane` (całe nowe
+  rowery), `usuniete` (identyfikatory rowerów z danych przykładowych), `wymiany` (data i przebieg montażu
+  części). Wersja 1 czyta się bez zmian. Zepsuty wpis — pole po polu do wartości domyślnej, nigdy całość.
+- **Wczytanie przyjmuje do 12 rowerów, nie 6.** Szóstki pilnuje Garaż na kopii roboczej. Scenariusz: usunięcie
+  (niezapisane) → nowy rower (zapisany od razu) → „Anuluj” w Sprzęcie daje w zapisie siedem rowerów; ucięcie
+  przy wczytaniu skasowałoby rower, który już był zapisany. Wtedy w Garażu stoi siedem, a „Dodaj rower” jest
+  nieczynne, dopóki Fryderyk któregoś nie usunie.
+- Przy więcej niż dwóch rowerach pasek rowerów w Częściach przewija się w poziomie (pełne nazwy, wybrany na widoku).
+
+### 6.6 Dane
+
+```js
+wyglad: {
+  rama, kola, kolor, napis,                 // jak w §5
+  tryb: 'trenazer' | 'smart',               // tylko przy rodzaju „trenazer”; szosa go ignoruje, ale pamięta
+  trenazer: 'kolumna' | 'skrzydlo' | 'szkielet' | 'zamach' | 'kolyska',
+  smart: 'grzbiet' | 'luk' | 'wiatrak' | 'studio' | 'modul',
+}
+```
+Rysunek wynika z rodzaju i trybu: szosa — rama i dwa koła; trenażer — rama, przednie koło, trenażer;
+smart — sam model. Pole `naTrenazerze` z danych przykładowych przestaje rozstrzygać (rozstrzyga rodzaj).

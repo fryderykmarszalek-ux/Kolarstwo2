@@ -5,7 +5,9 @@
 // przy zegarze strony ustawionym na 5.12.2026. Dane bierze z pliku w repo, więc kopia strony z mutacją w danych też zostanie złapana.
 // Sprawdza: zakładki (ARIA, dotknięcie, ← → Home End, litery A B C z klawiatury — ale nie w polu tekstowym, nie przy okienku na
 // wierzchu i nie w innym widoku; nowa zakładka zaczyna od góry); A — karuzela (strzałki, kropki z plusem, palec), okienko
-// „Dodaj rower” nieczynne, „Usuń rower” z pytaniem (Nie / Esc / tło / Tak), pasek „Cofnij”, usunięcie obu rowerów; przewijanie okna
+// „Dodaj rower” (czynne — otwiera „Nowy rower”; przy 6 rowerach nieczynne z powodem), „Usuń rower” z pytaniem (Nie / Esc / tło / Tak),
+// pasek „Cofnij”, znacznik „Niezapisane zmiany” i „Zapisz” Sprzętu (Anuluj porzuca, Zapisz zapisuje usunięcie i wymianę trwale,
+// także po przeładowaniu), 6 rowerów (zakładki B przewijane w bok, nazwy całe), usunięcie obu rowerów; przewijanie okna
 // kółkiem/gładzikiem NAD kartami (błąd z 5.12.2026); B — zakładki rowerów zsynchronizowane z A, części, rozwijanie, „Wymieniono” /
 // „Cofnij”; C — trenażer i kask, bez licznika i pasa; ponowne otwarcie i przeładowanie.
 // Układ co 10 px od 320 do 1400 przy wysokości 820 i 568: nic poza oknem, żaden tekst nie ucięty ani poza swoim pudełkiem.
@@ -44,7 +46,7 @@ const UKLAD = () => {
   const widoczny = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x !== sp.parentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.visibility === 'hidden' || cs.display === 'none') return false; } return true; };
   const nazwa = (e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`;
   sp.querySelectorAll('*').forEach((e) => {
-    if (e.ownerSVGElement || e.closest('.sp-a-tor') || !widoczny(e)) return;   // karty karuzeli przewijają się we własnym torze
+    if (e.ownerSVGElement || e.closest('.sp-a-tor') || (e.parentElement && e.parentElement.closest('.sp-rowery[data-wiele]')) || !widoczny(e)) return;   // karty karuzeli i zakładki 3+ rowerów przewijają się we własnym rzędzie
     const r = e.getBoundingClientRect(); if (!r.width) return;
     if (r.left < R.left - 0.5 || r.right > R.right + 0.5) out.wylewa.push(`${nazwa(e)} ${Math.round(r.left)}–${Math.round(r.right)} (okno ${Math.round(R.left)}–${Math.round(R.right)})`);
   });
@@ -83,6 +85,10 @@ const sprawdzUklad = (u, opis) => {
   T(!u.glowa.length, `${opis}: nagłówek karty: ${u.glowa.join('; ')}`);
 };
 const USUN = '.sp-a-karta.aktywna .sp-a-usun';
+const STOPKA = () => ({ off: document.querySelector('[type=submit]').disabled, szkic: getComputedStyle(document.querySelector('.tp-okno-szkic')).display !== 'none', widok: document.getElementById('tp-profil').dataset.widokOkna });
+// nowy rower do zapisu (k2.rowery → dodane) — tak, jak zapisuje go kreator
+const nowyRekord = (i) => ({ id: `n-sonda${i}`, nazwa: ['Canyon Grail', 'Specialized Tarmac SL8', 'Cervélo S5', 'Zwift Ride'][i], rodzaj: i === 3 ? 'trenazer' : 'szosa', masa: null, km: 0, czas: 0, jazdy: 0, od: '2026-12-05', kmTydz: 0,
+  czesci: [{ id: `n-sonda${i}-owi`, typ: 'owijka', od: '2026-12-05' }], ustawienie: S.PRZYKLAD.rowery[0].ustawienie, wyglad: { tryb: i === 3 ? 'smart' : 'trenazer', smart: 'modul' } });
 const KARTA_W_TORZE = () => { const t = document.querySelector('.sp-a-tor').getBoundingClientRect(), a = document.querySelector('.sp-a-karta.aktywna').getBoundingClientRect(); return a.width > 0 && a.left >= t.left - 1 && a.right <= t.right + 1; };
 
 const URZ_ALL = [['iPad 1180 (kursor)', { viewport: { width: 1180, height: 820 } }], ['iPad 1180 (dotyk)', { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } }],
@@ -139,11 +145,13 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
     a = await stanA();
     const kursorDodaj = await ev(() => getComputedStyle(document.querySelector('.sp-a-dodaj')).cursor);
     T(a.karty === 'superior,trek,+*' && a.kropki === 'o,o,+*' && a.widoczna && !a.usun && a.prawoOff, `${nazwa}: A — okienko „Dodaj rower” na środku, okienko bez „Usuń”, dalej się nie da (${JSON.stringify(a)})`);
-    T(kursorDodaj === 'not-allowed' && await ev(() => document.querySelector('.sp-a-dodaj').getAttribute('aria-disabled') === 'true'), `${nazwa}: A — „Dodaj rower” nieczynne: aria-disabled i kursor „niedostępne” (${kursorDodaj})`);
+    T(kursorDodaj === 'pointer' && await ev(() => { const d = document.querySelector('.sp-a-dodaj'); return d.getAttribute('aria-disabled') === null && d.tabIndex === 0 && !d.querySelector('.sp-a-limit'); }), `${nazwa}: A — „Dodaj rower” czynne: bez aria-disabled, w Tab, kursor „rączka” (${kursorDodaj})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A okienko „Dodaj rower”`);
-    await klik('.sp-a-nowy .sp-a-dodaj', { force: true });   // aria-disabled — Playwright sam by nie kliknął
-    await p.waitForTimeout(300); a = await stanA();
-    T(a.karty === 'superior,trek,+*' && !a.pytanie, `${nazwa}: A — dotknięcie nieczynnego okienka nic nie robi (${a.karty})`);
+    await klik('.sp-a-nowy .sp-a-dodaj'); await p.waitForTimeout(400);
+    let sf = await ev(() => ({ widok: document.getElementById('tp-profil').dataset.widokOkna, tytul: document.querySelector('#tp-tyt-widoku').textContent, nazwa: document.querySelector('#rk-nazwa').value }));
+    T(sf.widok === 'rower' && sf.tytul === 'Nowy rower' && sf.nazwa === '', `${nazwa}: A — „Dodaj rower” otwiera kreator „Nowy rower” z pustą nazwą (${JSON.stringify(sf)})`);
+    await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(350); a = await stanA();
+    T(a.karty === 'superior,trek,+*' && await ev(() => localStorage.getItem('k2.rowery') === null), `${nazwa}: A — Anuluj w „Nowym rowerze” wraca do okienka, nic nie dodaje (${a.karty})`);
     await ev(() => { document.querySelector('.sp-a-tor').scrollLeft = 0; }); await p.waitForTimeout(400);
     a = await stanA();
     T(a.karty === 'superior*,trek,+' && a.usun, `${nazwa}: A — przewinięcie toru (palcem) wraca na rower 1 (${a.karty})`);
@@ -207,9 +215,11 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
     await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
     a = await stanA();
     T(a.karty === 'trek*,+' && a.kropki === 'o*,+' && a.usun && (await toast()) === `Usunięto rower · ${SUP.nazwa}`, `${nazwa}: „Tak, usuń” — zostaje drugi rower, pasek „Cofnij” (${a.karty}; ${await toast()})`);
+    sf = await ev(STOPKA);
+    T(!sf.off && sf.szkic && await ev(() => localStorage.getItem('k2.rowery') === null), `${nazwa}: po usunięciu „Zapisz” czynne, stopka „Niezapisane zmiany”, nic jeszcze nie zapisane (${JSON.stringify(sf)})`);
     sprawdzUklad(await ev(UKLAD), `${nazwa} / A po usunięciu`);
-    await klik('.sp-toast button'); await p.waitForTimeout(350); a = await stanA();
-    T(a.karty === 'superior*,trek,+' && (await toast()) === null, `${nazwa}: „Cofnij” przywraca rower na jego miejsce (${a.karty})`);
+    await klik('.sp-toast button'); await p.waitForTimeout(350); a = await stanA(); sf = await ev(STOPKA);
+    T(a.karty === 'superior*,trek,+' && (await toast()) === null && sf.off && !sf.szkic, `${nazwa}: „Cofnij” przywraca rower na jego miejsce, „Zapisz” znów wyłączone (${a.karty}, ${JSON.stringify(sf)})`);
     // usunięty rower znika też z Części; „Cofnij” z Części przywraca go tam
     await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(300);
     await klik('[data-zak="czesci"]'); await p.waitForTimeout(350);
@@ -336,6 +346,47 @@ const [W0, W1] = (process.env.SZER || '320-1400').split('-').map(Number);
       await p.keyboard.press('b'); await p.waitForTimeout(350);   // iPad z klawiaturą przy dotyku też ma litery
       T((await zak()).sel === 'czesci', `${nazwa}: litera B z klawiatury przy dotyku (${(await zak()).sel})`);
     }
+
+    // ── „Zapisz” Sprzętu: Anuluj porzuca usunięcie; Zapisz zapisuje usunięcie i kalibrację, wraca do profilu, przeżywa przeładowanie ──
+    await klik('[data-zak="garaz"]'); await p.waitForTimeout(350);
+    await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(900);
+    await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
+    await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(300);
+    T(await ev(() => document.getElementById('tp-profil').dataset.widokOkna === 'profil' && localStorage.getItem('k2.rowery') === null), `${nazwa}: Anuluj w Sprzęcie — profil, usunięcie porzucone`);
+    await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450); await klik('[data-zak="garaz"]'); await p.waitForTimeout(350); a = await stanA();
+    T(a.karty === 'superior*,trek,+', `${nazwa}: po Anuluj oba rowery wracają (${a.karty})`);
+    await klik(USUN); await p.waitForTimeout(300); await klik('#tp-pyt-rower [data-odp="tak"]'); await p.waitForTimeout(350);
+    await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(400);
+    await klik('.sp-tresc .sp-wiersz[data-cz="z-kal"]'); await p.waitForTimeout(450); await klik('.sp-wiecej [data-akcja="wymien"][data-cz="z-kal"]'); await p.waitForTimeout(300);
+    await klik('[type=submit]'); await p.waitForTimeout(350);
+    let zp = JSON.parse(await ev(() => localStorage.getItem('k2.rowery')) || 'null');
+    T(await ev(() => document.getElementById('tp-profil').dataset.widokOkna === 'profil') && zp && zp.wersja === 2 && JSON.stringify(zp.usuniete) === '["superior"]' && zp.wymiany['z-kal'] && zp.wymiany['z-kal'].od === DZIS && zp.dodane.length === 0,
+      `${nazwa}: „Zapisz” Sprzętu — profil, w k2.rowery usunięcie i kalibracja (${JSON.stringify(zp)})`);
+    for (const jak of ['ponowne otwarcie', 'przeładowanie']) {
+      if (jak === 'przeładowanie') { await p.reload(); await p.evaluate(() => document.fonts.ready); await otworz(); } else { await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(450); }
+      await klik('[data-zak="garaz"]'); await p.waitForTimeout(350); a = await stanA(); sf = await ev(STOPKA);
+      await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(350);
+      T(a.karty === 'trek*,+' && sf.off && !sf.szkic && (await procW('z-kal')) === '0%', `${nazwa}: ${jak} — bez usuniętego roweru, kalibracja świeża, „Zapisz” wyłączone (${a.karty}, ${await procW('z-kal')}, ${JSON.stringify(sf)})`);
+    }
+    // ── sześć rowerów: „Dodaj rower” nieczynne z powodem; zakładki B przewijane w bok, nazwy całe, wybrana na widoku ──
+    await ev((x) => localStorage.setItem('k2.rowery', JSON.stringify({ wersja: 2, rowery: {}, dodane: x, usuniete: [], wymiany: {} })), [0, 1, 2, 3].map(nowyRekord));
+    await p.reload(); await p.evaluate(() => document.fonts.ready); await otworz(); await klik('[data-zak="garaz"]'); await p.waitForTimeout(350);
+    await klik('.sp-a-kropki .plus'); await p.waitForTimeout(1100); a = await stanA();
+    const limit = await ev(() => { const d = document.querySelector('.sp-a-dodaj'); return { dis: d.getAttribute('aria-disabled'), t: (d.querySelector('.sp-a-limit') || {}).textContent, kursor: getComputedStyle(d).cursor }; });
+    T(a.karty === 'superior,trek,n-sonda0,n-sonda1,n-sonda2,n-sonda3,+*' && limit.dis === 'true' && limit.t === 'Najwyżej 6 rowerów' && limit.kursor === 'not-allowed', `${nazwa}: 6 rowerów — „Dodaj rower” nieczynne, „Najwyżej 6 rowerów” (${a.karty}, ${JSON.stringify(limit)})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / A przy 6 rowerach`);
+    await klik('.sp-a-nowy .sp-a-dodaj', { force: true }); await p.waitForTimeout(300);
+    T(await ev(() => document.getElementById('tp-profil').dataset.widokOkna === 'sprzet'), `${nazwa}: nieczynne „Dodaj rower” nic nie otwiera`);
+    await klik('.sp-a-kropki [data-i="5"]'); await p.waitForTimeout(900);
+    const nowaKarta = await ev(() => { const k = document.querySelector('.sp-a-karta.aktywna'); return { n: k.getAttribute('aria-label'), masa: k.querySelectorAll('.sp-a-stat dd')[3].textContent, smart: !!k.querySelector('.rk-korpus[data-model="modul"]') }; });
+    T(nowaKarta.n === 'Zwift Ride' && nowaKarta.masa === '—' && nowaKarta.smart, `${nazwa}: nowy rower smart w Garażu — rysunek modelu, masa „—” (${JSON.stringify(nowaKarta)})`);
+    await klik('[data-zak="czesci"]'); await p.waitForTimeout(450);
+    const b6 = await ev(() => { const z = document.querySelector('.sp-rowery'), w = z.querySelector('[aria-selected="true"]'), zr = z.getBoundingClientRect(), wr = w.getBoundingClientRect(), pas = z.querySelector('.tp-podzakladki-pasek').getBoundingClientRect(), s = w.querySelector('span').getBoundingClientRect();
+      return { wiele: z.hasAttribute('data-wiele'), przewija: z.scrollWidth > z.clientWidth, calosc: [...z.querySelectorAll('[role=tab] span')].every((x) => x.scrollWidth <= x.clientWidth + 1), naWidoku: wr.left >= zr.left - 1 && wr.right <= zr.right + 1,
+        pasek: pas.width > 10 && Math.abs(pas.right - s.right) < 2 && pas.bottom <= zr.bottom + 0.5 && pas.bottom >= zr.bottom - 1, wybrany: w.textContent, wiersze: [...document.querySelectorAll('.sp-czesci .sp-wiersz b')].map((x) => x.textContent).join(',') }; });
+    T(b6.wiele && b6.calosc && b6.naWidoku && b6.pasek && b6.wybrany === 'Zwift Ride' && b6.wiersze === 'Owijka', `${nazwa}: B przy 6 rowerach — nazwy całe, wybrany na widoku z paskiem pod nazwą (${JSON.stringify(b6)})`);
+    sprawdzUklad(await ev(UKLAD), `${nazwa} / B przy 6 rowerach`);
+    await ev(() => localStorage.removeItem('k2.rowery'));
 
     // ── przeładowanie: zakładka wraca do A (pamiętana tylko do przeładowania, jak Tętno · Moc) ──
     await klik('[data-zak="wyposazenie"]'); await p.waitForTimeout(300);

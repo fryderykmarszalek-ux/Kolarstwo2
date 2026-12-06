@@ -1,6 +1,7 @@
 // Strażnik zasady „profesjonalnie, bez notatek” (12.11.2026): w oknie profilu, pytaniu i powiększeniu żaden
 // widoczny tekst nie może być zdaniem-wyjaśnieniem. Reguła: ≤ 40 znaków na kawałek tekstu, bez kropki na końcu,
-// bez myślnika-wtrącenia i bez zwrotów do czytelnika. Przechodzi przez wszystkie stany, które budowaliśmy (od 5.12 także Sprzęt).
+// bez myślnika-wtrącenia i bez zwrotów do czytelnika. Przechodzi przez wszystkie stany, które budowaliśmy (od 5.12 także Sprzęt, od 6.12 kreator
+// roweru: trenażer, rower smart, nowy rower, Garaż z niezapisanymi zmianami i z sześcioma rowerami).
 const { chromium, devices } = require('playwright');
 const U = process.env.U || 'http://127.0.0.1:8702/';
 let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.log('  ✗ ' + o); } };
@@ -76,16 +77,28 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await p.fill('#rk-nazwa', 'Szybki'); await klik('[type=submit]'); await sprawdz('kreator — okienko, wygląd i nazwa'); await klik('#tp-pyt-wyglad [data-odp="nie"]');
     await p.fill('#rk-nazwa', 'Zła<nazwa'); await klik('.rk-zak [data-zak="rama"]'); await sprawdz('kreator — zły znak w nazwie');
     await p.fill('#rk-nazwa', ''); await klik('[type=submit]'); await sprawdz('kreator — pusta nazwa'); await klik('[data-akcja="anuluj"]');
+    // trenażer, rower smart, nowy rower (trzecia runda, 6.12.2026)
+    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-rys'); await sprawdz('kreator trenażera — trenażery');
+    await klik('.rk-zak [data-zak="kola"]'); await sprawdz('kreator trenażera — przednie koło'); await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator trenażera — kolor');
+    await klik('.rk-rodzaj [data-w="smart"]'); await sprawdz('kreator — rower smart, modele'); await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator — rower smart, kolor');
+    await klik('[type=submit]'); await sprawdz('kreator — okienko, trenażer → rower smart'); await klik('#tp-pyt-wyglad [data-odp="nie"]'); await klik('[data-akcja="anuluj"]');
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
+    await klik('.sp-a-karta.aktywna .sp-a-dodaj'); await sprawdz('kreator — nowy rower'); await klik('[type=submit]'); await sprawdz('kreator — nowy rower bez nazwy');
+    await p.fill('#rk-nazwa', 'Zwift Ride'); await klik('.rk-rodzaj [data-w="trenazer"]'); await klik('[type=submit]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, dodano rower');
     await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');
-    await klik('#tp-pyt-rower [data-odp="tak"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
+    await klik('#tp-pyt-rower [data-odp="tak"]'); await sprawdz('sprzęt — A, pasek Cofnij i niezapisane zmiany'); await klik('.sp-toast button');
     await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B');
     await klik('.sp-tresc .sp-wiersz[data-cz="s-lan"]'); await sprawdz('sprzęt — B, rozwinięty wiersz');
     await klik('.sp-wiecej [data-akcja="wymien"][data-cz="s-lan"]'); await sprawdz('sprzęt — B, pasek Cofnij'); await klik('.sp-toast button');
     await klik('.sp-rowery [data-i="1"]'); await sprawdz('sprzęt — B, rower 2');
     await klik('.sp-zak [data-zak="wyposazenie"]'); await sprawdz('sprzęt — C');
     await klik('.sp-tresc .sp-wiersz[data-cz="k-wym"]'); await sprawdz('sprzęt — C, rozwinięty wiersz');
-    await klik('.sp-zak [data-zak="garaz"]'); for (let i = 0; i < 2; i++) { await klik('.sp-a-karta.aktywna .sp-a-usun'); await klik('#tp-pyt-rower [data-odp="tak"]'); }
+    await klik('.sp-zak [data-zak="garaz"]'); for (let i = 0; i < 3; i++) { await klik('.sp-a-karta.aktywna .sp-a-usun'); await klik('#tp-pyt-rower [data-odp="tak"]'); }
     await sprawdz('sprzęt — A bez rowerów'); await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B bez rowerów');
+    // sześć rowerów: „Dodaj rower” nieczynne, przewijany pasek rowerów w B
+    await klik('[data-akcja="anuluj"]'); await p.evaluate(() => { const r = (i) => ({ id: `n-bez${i}0`, nazwa: `Rower Numer ${i}`, rodzaj: i % 2 ? 'trenazer' : 'szosa', masa: null, km: 0, czas: 0, jazdy: 0, od: '2026-12-06', kmTydz: 0, czesci: [], wyglad: i % 2 ? { tryb: 'smart', smart: 'modul' } : {} });
+      localStorage.setItem('k2.rowery', JSON.stringify({ wersja: 2, dodane: [1, 2, 3, 4].map(r) })); });
+    await p.reload(); await p.evaluate(() => document.fonts.ready); await klik('.tp-bok-ja'); await klik('[data-sekcja="sprzet"]');
+    await klik('.sp-a-kropki .plus'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, sześć rowerów'); await klik('.sp-zak [data-zak="czesci"]'); await sprawdz('sprzęt — B, sześć rowerów');
     await c.close(); }
   await b.close(); console.log(`\n${ok} OK, ${zle} źle`); })();

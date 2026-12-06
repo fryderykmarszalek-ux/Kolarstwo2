@@ -937,3 +937,65 @@ na iPhonie SE (42 > 32 px). Błąd był też na commitach sprzed kreatora, a na 
 Przyczyna w sondzie: Chromium podaje `clientWidth` pola `<input>` już bez paddingu, a sonda odejmowała go drugi
 raz. Teraz liczy z pudełka (szerokość − ramka − padding): 44 px miejsca, 109 z 109 kontroli. Mutacja (pole dnia
 zwężone do 44 px) złapana na dwóch telefonach.
+
+## 6.12.2026 — Kreator roweru, trzecia runda: rama bez prześwitu, trenażer, rower smart, „Dodaj rower”
+
+Zgłoszenie Fryderyka (zrzut IMG_0786) i cztery prośby naraz:
+
+1. **„Szkielet roweru jest przezroczysty, widać nienaturalne paski w środku.”** Działo się **zawsze**, przy
+   każdej ramie, tylko na jasnym lakierze (biel, krem, żółć) najmocniej, bo tam cień był najbardziej kontrastowy.
+   Przyczyna: wszystkie rury dzieliły jedną maskę, a cień i odblask przesuwały się o jeden stały wektor dla całej
+   ramy. Cień rury górnej przechodził więc przez podsiodłową, a na rurach pionowych pas wyjeżdżał poza koniec
+   rury — rama wyglądała jak szklany szkielet z prętami w środku. Teraz każda rura ma własną maskę, a pasy są
+   przesunięte prostopadle do TEJ rury, od światła z lewej góry; mufa suportu zasłania spotkanie trzech rur.
+2. **Trenażer** — „dokładnie to samo co szosa, plus zakładka z modelem trenażera; przy kołach zmieniasz tylko
+   przednie”. Pięć modeli, każdy z innym pomysłem na budowę, wzorowane na prawdziwych: Kolumna (Wahoo KICKR —
+   masywny korpus z nogami), Skrzydło (Tacx NEO 2T — rozkładane skrzydła), Szkielet (Elite Suito — lekki stelaż
+   w kształcie A z małym kołem zamachowym; pierwsza wersja wyglądała jak taboret, przerysowana), Zamach (Zwift
+   Hub / JetBlack Volt — odkryte koło zamachowe), Kołyska (trenażer na płycie bujanej, sklejka i sprężyny).
+   Tylne koło zdjęte, zakładka „Koło” ma 9 zestawów — bez Czasówki, bo tył-dysk na trenażerze nie istnieje.
+3. **Rower smart** — „trenażer gotowy, stworzony wyłącznie do jazdy wirtualnej; zastępuje trenażer, ramę i koła,
+   kolorowanie zostaje”. Pięć: Grzbiet (Wahoo KICKR Bike), Łuk (Tacx NEO Bike Plus), Wiatrak (Wattbike Atom),
+   Studio (Stages SB20), Moduł (Zwift Ride — rama na trenażerze). Smart to rodzaj `trenazer` z `wyglad.tryb =
+   'smart'`: dla Stravy i części to wciąż jazda wirtualna, więc nie dokładaliśmy trzeciego rodzaju.
+4. **„Dodaj rower” ma działać.** Otwiera ten sam kreator jako „Nowy rower”. Zapis bez okienka (nie ma czego
+   stracić), części według trybu (szosa sześć, trenażer cztery, smart sama owijka), limit sześciu rowerów.
+
+**Decyzje projektowe (rozmieszczenie, przed kodem — `docs/kreator-roweru.md` §6):** jeden przełącznik trybów na
+górze zamiast osobnych ekranów; zakładki według trybu; pigułki podsumowania tyle, ile zakładek; jeden wspólny
+kadr rysunku dla wszystkich trybów, żeby przełączanie nie skakało.
+
+**Reguła zapisu, która wyszła po drodze:** „każde okno zapisuje to, co w nim zmieniono”. Kreator zapisuje od razu
+po swoim „Zapisz”. Garaż i Części trzymają usunięcia i „Wymieniono” w kopii roboczej — dotąd ginęły po cichu przy
+zamknięciu, bo „Zapisz” Sprzętu było wyłączone „do czasu Dodaj rower”. Teraz stopka mówi „Niezapisane zmiany”,
+„Zapisz” je utrwala, „Anuluj” porzuca. Zapis `k2.rowery` przeszedł na wersję 2 (`dodane`, `usuniete`, `wymiany`);
+wersja 1 dalej się czyta.
+
+**Błędy złapane po drodze:**
+- **„Anuluj” z nowego roweru lądowało na pierwszym rowerze.** Schowany widok Garażu zeruje przewinięcie karuzeli,
+  a przeglądarka zgłasza to jak ruch palca — wybór skakał na rower 0. Ten sam błąd miało „Dostosuj → Anuluj”
+  przy drugim rowerze, tylko nikt tego nie zauważył. Straż: przewinięcie toru o zerowej szerokości się ignoruje.
+- **Siódmy rower ginął z zapisu.** Usunięcie (niezapisane) → nowy rower (zapisany od razu) → „Anuluj” w Sprzęcie
+  dawało w zapisie siedem rowerów, a wczytanie ucinało do sześciu — kasując zapisany. Limit przy wczytaniu to 12;
+  sześciu pilnuje Garaż.
+- **Komunikat „Dodano rower” pokazywał „Cofnij”** mimo `hidden` — `all: unset` na przycisku nadpisywał atrybut.
+- **Cztery pigułki trenażera łamały się na dwa rzędy na iPhonie SE** — na niskim ekranie bez ikon.
+- **Przy sześciu rowerach zakładki w B ucinały nazwy** — pasek przewija się w poziomie, wybrany staje na widoku.
+- **„Rower smart” ucięty przy 540 px** (92 px miejsca na 95 px napisu) — próg krótkiej etykiety 539 zamiast 479.
+- **„Trenażer” wychodził poza zakładkę przy oknie 780–830 px** — w dwóch kolumnach pasek zakładek ma 320–400 px,
+  a reguła pytała o szerokość całego kreatora. Kolumna opcji jest teraz osobnym kontenerem (`rko`).
+- **Garaż przejmował przewinięcie kreatora.** Okno ma jeden przewijany pojemnik; przy powrocie z widoku-dziecka nikt
+  nie przywracał położenia rodzica, więc po „Dodaj rower” karta nowego roweru stała z ukrytą górą (pigułka, „Usuń”).
+  Wyszło dopiero na zrzucie do raportu, nie w sondzie. Teraz rodzic pamięta swoje przewinięcie. Przy okazji: straż
+  przewijania kreatora (0,8 s po dotknięciu kafelka) działała dalej po szybkim „Anuluj” i potrafiła cofnąć już Garaż —
+  milknie, gdy kreator jest schowany.
+- **Fałszywy alarm sondy przy 1010 px:** dokument przez jedną klatkę szerszy o 228 px — to wykres pulpitu POD
+  oknem, który przerysowuje się klatkę po zmianie rozmiaru. Sonda czeka teraz dwie klatki.
+- **Tryby w przełączniku nie reagowały na kursor** — dawniej Trenażer był nieczynny, więc nie miał stylu
+  najechania; złapała to sonda najechania (§4a). Dwie jej kontrole oczekiwały jeszcze nieczynnych przycisków —
+  zaktualizowane.
+
+**Sondy:** kreator 9307 (4 urządzenia + 10 stanów szerokości) i 373 po zmianie powrotu, Sprzęt 7506, „bez notatek”
+6574, najechanie 173, pełna regresja bez błędów, 21 urządzeń identycznych ze wzorcem. **Mutacje: 24 z 24
+złapanych** (21 w pakiecie + dwie dla powrotu do Garażu + reakcja trybu na kursor). Od następnej zmiany mutacje
+i przegląd szerokości w wersji skróconej — decyzja Fryderyka, CLAUDE.md §6a.

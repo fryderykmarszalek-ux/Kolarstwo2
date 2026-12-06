@@ -302,7 +302,7 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 /* kreator roweru: wybory to szkic, dopóki „Zapisz” i „Tak, zapisz” — stopka mówi to wprost (prośba Fryderyka, 6.12.2026) */
 .tp-okno-szkic { display: none; align-items: center; gap: 7px; margin-right: auto; font: 700 13px/1.25 var(--s-f); color: #8A4B00; }
 .tp-okno-szkic i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #E39B12; box-shadow: 0 0 0 3px #FFF1D6; }
-.tp-okno.szkic[data-widok-okna="rower"] .tp-okno-szkic { display: inline-flex; }
+.tp-okno.szkic[data-widok-okna="rower"] .tp-okno-szkic, .tp-okno.szkic[data-widok-okna="sprzet"] .tp-okno-szkic { display: inline-flex; }   /* i Garaż: usunięcia, wymiany */
 .tp-przycisk { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 12px;
   font: 700 14px/1 var(--s-f); color: var(--s-tekst-2); transition: background .15s, box-shadow .15s, opacity .15s; -webkit-tap-highlight-color: transparent; }
 @media (any-hover: hover) { .tp-przycisk:not(.glowny):hover { background: var(--tp-szary-1); color: var(--s-tekst); } }
@@ -674,6 +674,8 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .tp-toast button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 9px; color: #8FB6FF; font: 700 13.5px/1 var(--s-f); }
 @media (any-hover: hover) { .tp-toast button:hover { background: rgba(255, 255, 255, .1); } }
 .tp-toast button:focus-visible { outline: 2px solid #8FB6FF; }
+.tp-toast button[hidden] { display: none; }      /* komunikat bez „Cofnij” („Dodano rower · …”) — all: unset zdejmuje [hidden] */
+.sp-toast:has(button[hidden]) { padding: 10px 16px; }
 
 /* arkusz pomiaru */
 .tp-arkusz { box-sizing: border-box; width: min(400px, calc(100vw - 32px)); max-width: none; margin: auto; padding: 24px; border: 0; border-radius: 22px; background: var(--s-karta); color: var(--s-tekst);
@@ -1058,13 +1060,23 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .sp-a-kropki button.plus { display: grid; place-items: center; width: 10px; height: 10px; border-radius: 0; background: none; color: #B7C0CD; font-size: 10px; transition: color .2s; }
 .sp-a-kropki button.plus[aria-current="true"] { width: 10px; background: none; color: var(--s-tekst); }
 @media (any-hover: hover) { .sp-a-kropki button.plus[aria-current="false"]:hover { background: none; color: #7E8898; } }
-/* okienko „Dodaj rower”: przerywana ramka, plus na środku. Na razie nieczynne (aria-disabled) — kursor „niedostępne”,
-   dopóki stoi na środku; z boku karuzeli działa jak każda inna karta (dotknięcie przewija do niego) */
-.sp-a-nowy { padding: 0; background: transparent; box-shadow: none; border: 2px dashed #CBD2DD; }
+/* okienko „Dodaj rower”: przerywana ramka, plus na środku. Na środku karuzeli otwiera kreator („Nowy rower”), z boku działa
+   jak każda inna karta (dotknięcie przewija do niego). Przy komplecie 6 rowerów nieczynne: kłódka i powód pod napisem */
+.sp-a-nowy { padding: 0; background: transparent; box-shadow: none; border: 2px dashed #CBD2DD; transition: border-color .15s, background .15s; }
 .sp-a-dodaj { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; height: 100%; min-height: 220px;
   border-radius: 20px; font: 700 15px/1.2 var(--s-f); color: var(--s-tekst-3); cursor: inherit; -webkit-tap-highlight-color: transparent; }
-.sp-a-nowy.aktywna .sp-a-dodaj { cursor: not-allowed; }
-.sp-a-plus { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--s-karta-2); color: #A3ADBD; font-size: 28px; }
+.sp-a-plus { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--s-karta-2); color: #A3ADBD; font-size: 28px; transition: background .15s, color .15s, transform .25s cubic-bezier(.2, .8, .2, 1.4); }
+.sp-a-nowy.aktywna .sp-a-dodaj:not([aria-disabled="true"]) { cursor: pointer; color: var(--s-tekst); }
+.sp-a-nowy.aktywna .sp-a-dodaj:not([aria-disabled="true"]) .sp-a-plus { background: var(--s-akcent); color: #fff; box-shadow: 0 8px 18px -8px rgba(47, 111, 235, .7); }
+@media (any-hover: hover) {
+  .sp-a-nowy.aktywna:has(.sp-a-dodaj:not([aria-disabled="true"])):hover { border-color: var(--s-akcent); background: rgba(47, 111, 235, .04); }
+  .sp-a-nowy.aktywna .sp-a-dodaj:not([aria-disabled="true"]):hover .sp-a-plus { transform: scale(1.06); }
+}
+.sp-a-nowy.aktywna .sp-a-dodaj:not([aria-disabled="true"]):active .sp-a-plus { transform: scale(.94); }
+.sp-a-nowy.aktywna .sp-a-dodaj[aria-disabled="true"] { cursor: not-allowed; }
+.sp-a-dodaj:focus { outline: none; }
+.sp-a-dodaj:focus-visible { box-shadow: 0 0 0 2px var(--s-karta), 0 0 0 4px var(--s-akcent); }
+.sp-a-limit { margin-top: -8px; font: 600 12.5px/1.2 var(--s-f); color: var(--s-tekst-3); }
 /* „Usuń rower” — w prawym górnym rogu karty, ta sama biała pigułka co rodzaj roweru po lewej (symetria góry karty);
    szary napis, czerwienieje po najechaniu. Na nieaktywnej karcie nieczynny: dotknięcie idzie do karty (przewija do niej).
    .cisza — wygląd najechania wyłączony od kliknięcia do prawdziwego ruchu kursora (Safari zostawiał czerwień po „Nie”) */
@@ -1085,6 +1097,13 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .sp-rowery button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-rowery .sp-kropka { margin-left: -2px; }
 @container (max-width: 420px) { .sp-rowery button { gap: 6px; padding: 0 6px; font-size: 14px; } .sp-rowery button > i:first-child { display: none; } }
+/* od trzech rowerów: rząd przewijany w bok — każda zakładka co najmniej tak szeroka jak jej napis, równe, gdy się mieszczą.
+   Przewijany kontener ucina wszystko pod sobą, więc linia i pasek wybranej zakładki leżą W nim (cień zamiast obramowania) */
+.sp-rowery[data-wiele] { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-bottom: 0; box-shadow: inset 0 -1px 0 var(--s-linia); }
+.sp-rowery[data-wiele]::-webkit-scrollbar { display: none; }
+.sp-rowery[data-wiele] button { flex: 1 0 auto; min-width: max-content; }
+.sp-rowery[data-wiele] button span { overflow: visible; text-overflow: clip; }
+.sp-rowery[data-wiele] .tp-podzakladki-pasek { bottom: 0; }
 
 /* brak danych: wyszarzona kreska i krótka informacja */
 .sp-pusto { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; font: 600 14px/1.3 var(--s-f); color: var(--s-tekst-3); text-align: center; }
@@ -1106,18 +1125,23 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 .rk-uklad { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @container rk (min-width: 700px) { .rk-uklad { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
 
-/* podział Szosa · Trenażer — duży, na samej górze */
-.rk-rodzaj { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; padding: 4px; border-radius: 16px; background: #E9EDF2; }
+/* tryby Szosa · Trenażer · Rower smart — duże, na samej górze */
+.rk-rodzaj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; padding: 4px; border-radius: 16px; background: #E9EDF2; }
+.rk-krotka { display: none; }
 .rk-rodzaj button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; height: 52px; padding: 0 12px; border-radius: 12px;
   font: 800 15.5px/1 var(--s-f); letter-spacing: -.01em; color: var(--s-tekst-2); transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
 .rk-rodzaj-ik { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, .7); font-size: 17px; color: var(--k); }
 .rk-rodzaj-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-rodzaj button[aria-checked="true"] { background: var(--s-karta); color: var(--s-tekst); box-shadow: 0 1px 2px rgba(18, 24, 38, .08), 0 4px 12px -6px rgba(18, 24, 38, .2); }
 .rk-rodzaj button[aria-checked="true"] .rk-rodzaj-ik { background: var(--k); color: #fff; }
-.rk-rodzaj button[aria-disabled="true"] { cursor: not-allowed; color: var(--s-tekst-3); }
-.rk-rodzaj button[aria-disabled="true"] .rk-rodzaj-ik { color: #B3A6F0; }
-.rk-klodka { font-size: 14px; color: var(--s-tekst-3); }
-@container rk (max-width: 360px) { .rk-rodzaj button { gap: 7px; padding: 0 8px; } .rk-rodzaj-ik { width: 26px; height: 26px; font-size: 15px; } }
+/* wąsko trzy tryby nie mieszczą ikony obok napisu: ikona nad napisem, „Rower smart” → „Smart”. Próg 539, a nie 479:
+   „Rower smart” potrzebuje 95 px, przy 488 px okna miał 92 (ucięty), przy 508 — zero zapasu; od 548 ma 17 px luzu */
+@container rk (max-width: 539px) {
+  .rk-rodzaj button { flex-direction: column; gap: 5px; height: 64px; padding: 0 4px; font-size: 13.5px; }
+  .rk-rodzaj-ik { width: 26px; height: 26px; font-size: 15px; }
+  .rk-pelna { display: none; } .rk-krotka { display: inline; }
+}
+@media (any-hover: hover) { .rk-rodzaj button[aria-checked="false"]:hover { background: rgba(255, 255, 255, .55); color: var(--s-tekst); } }   /* §4a: tryb klikalny widać pod kursorem */
 .rk-rodzaj button:focus { outline: none; }
 .rk-rodzaj button:focus-visible { box-shadow: 0 0 0 2px var(--s-akcent); }
 
@@ -1136,6 +1160,7 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 @media (any-hover: hover) { .rk-nazwa:hover { background: rgba(255, 255, 255, .75); box-shadow: inset 0 0 0 1px var(--s-linia-2); } }
 .rk-nazwa:focus { background: #fff; box-shadow: inset 0 0 0 1.5px var(--s-akcent), 0 0 0 4px rgba(47, 111, 235, .12); cursor: text; }
 .rk-nazwa.zly { box-shadow: inset 0 0 0 1.5px #D13438; }
+.rk-nazwa::placeholder { color: var(--s-tekst-3); opacity: .75; }
 .rk-kredka { position: absolute; right: 14px; font-size: 16px; color: var(--s-tekst-3); pointer-events: none; transition: opacity .15s; }
 .rk-nazwa:focus ~ .rk-kredka { opacity: 0; }
 .rk-licznik { position: absolute; right: 10px; font: 600 11.5px/1 var(--s-f); color: var(--s-tekst-3); font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .15s; }
@@ -1179,12 +1204,23 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
     .rk-losuj { top: 8px; right: 10px; width: 38px; height: 38px; }
     .rk-rys { height: clamp(96px, 34cqw, 150px); margin: 2px -6px 2px; }
     .rk-chip { padding: 5px 9px 5px 8px; font-size: 12px; }
+    /* cztery pigułki trenażera w jednym rzędzie: bez ikon — drugi rząd zabrałby opcjom ćwierć widoku */
+    .rk-podsum[data-ile="4"] { gap: 4px; }
+    .rk-podsum[data-ile="4"] .rk-chip { padding: 5px 8px; }
+    .rk-podsum[data-ile="4"] .rk-chip i { display: none; }
   }
 }
 
 /* opcje */
-.rk-opcje { min-width: 0; }
-.rk-zak { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.rk-opcje { min-width: 0; container: rko / inline-size; }
+.rk-zak { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin: 0; }
+/* cztery zakładki trenażera wąsko: ikona nad napisem (pasek pod napisem liczy ustawPasek z obu prostokątów). Pytamy
+   o szerokość KOLUMNY OPCJI, nie całego kreatora: w dwóch kolumnach (okno 780–950 px) pasek ma 320–400 px i „Trenażer”
+   wychodził poza przycisk o 4 px, choć kreator był szeroki. Od 440 px w rzędzie zostaje ≥ 11 px luzu (zmierzone) */
+@container rko (max-width: 439px) {
+  .rk-zak[data-ile="4"] button { flex-direction: column; gap: 4px; height: 58px; padding: 0 2px; font-size: 13px; }
+  .rk-zak[data-ile="4"] button i { font-size: 17px; }
+}
 .rk-panel { padding-top: 16px; animation: tp-panel-wej .22s cubic-bezier(.2, .8, .2, 1); }
 .rk-panel:focus { outline: none; }
 .rk-siatka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1260,6 +1296,5 @@ html.tp-okno-otwarte { overflow: hidden; }   /* strona pod oknem się nie przewi
 
 /* najwęższe (iPhone SE) — na końcu sekcji, bo reguły bazowe stoją wyżej i nadpisałyby te */
 @container rk (max-width: 320px) {
-  .rk-rodzaj button { gap: 6px; padding: 0 6px; font-size: 14.5px; }
   .rk-seg button { gap: 5px; padding: 0 6px; }
 }

@@ -11,7 +11,13 @@
 // (paleta nie jest przebudowywana), straż przewijania z emulacją skoku Safari (skok w trakcie kliknięcia i po nim — wraca;
 // kółko myszy i pigułka podsumowania przewijają normalnie), znacznik „Niezapisane zmiany” w stopce oraz okienko
 // „Zapisać nowy wygląd?” (Teraz → Nowy, ostrzeżenie; Nie, Esc i dotknięcie obok zostawiają szkic, Tak zapisuje).
-// Przegląd szerokości 320–1400 przy wysokości 820 i 568, trzy zakładki i pigułka „Napis”: nic poza oknem, żaden tekst
+// Od 6.12.2026 (trzecia runda): trzy tryby Szosa · Trenażer · Rower smart i ich zakładki (trenażer: Trenażer · Rama · Koło ·
+// Kolor; smart: Model · Kolor), 5 trenażerów i 5 rowerów smart (rysunek każdego, w Node), na trenażerze samo przednie koło
+// (bez Czasówki; zapisana Czasówka wygląda tam jak Trzy ramiona), przeskok między trybami bez zmian = bez „Niezapisanych
+// zmian”, zapis roweru smart i trenażera, okienko z opisem trybu; „Dodaj rower” → „Nowy rower” (pusta nazwa, zapis bez
+// okienka, części według trybu, komunikat w Garażu bez „Cofnij”, przeładowanie); zapis w wersji 2 (dodane, usunięte, wymiany,
+// zepsute wpisy, zapis z wersji 1).
+// Przegląd szerokości 320–1400 przy wysokości 820 i 568, zakładki trzech trybów i pigułka „Napis”: nic poza oknem, żaden tekst
 // nie ucięty; okienko zapisu mieści się w oknie przeglądarki.
 const { chromium, devices } = require('playwright');
 const KAT = process.env.KAT || '/home/user/kolarstwo2';     // katalog źródeł do kontroli w Node (mutacje: testy/mut/<nazwa>)
@@ -44,6 +50,90 @@ const AUTO = S.jasnosc(BARWA.hex) > 0.42 ? '#121826' : '#FFFFFF';     // napis �
   T(n(undefined) === 'auto' && n('brak') === 'brak' && n('#ffd21f') === '#FFD21F' && n('zly') === 'auto' && n(7) === 'auto', 'napis w zapisie: auto, brak, barwa, zepsuty → auto');
 })();
 
+// ── cieniowanie ramy rura po rurze (zgłoszenie z 6.12.2026: „rama przezroczysta, paski w środku”) ──
+// Każda warstwa rur ma własną maskę, pasy cienia i odblasku leżą wyłącznie na rurach swojej warstwy, są przesunięte
+// PROSTOPADLE do cięciwy rury, cień od światła (lewa góra), odblask ku niemu. Wspólna maska albo stały wektor
+// przesunięcia dają z powrotem pasy przecinające sąsiednie rury.
+(() => {
+  const SW = [-0.45, -0.89], zle_ = [];
+  S.RAMY.forEach((rm) => ['polysk', 'mat'].forEach((wyk) => {
+    const svg = S.rysuj({ ...SUP, wyglad: { rama: rm.id, kolor: { wzor: 'jednolity', barwy: ['#FFFFFF'], wykonczenie: wyk } } }, { id: 't' }).svg;
+    const maski = {}; for (const m of svg.matchAll(/<mask id="t-m(\d+)"[^>]*>(.*?)<\/mask>/g)) maski[m[1]] = new Set([...m[2].matchAll(/d="([^"]+)"/g)].map((x) => x[1]));
+    const grupy = [...svg.matchAll(/<g mask="url\(#t-m(\d+)\)"><use href="#t-lak"\/>((?:<g [^>]*>(?:<path [^>]*\/>)*<\/g>)*)<\/g>/g)];
+    if (Object.keys(maski).length < 4 || grupy.length !== Object.keys(maski).length) zle_.push(`${rm.id}/${wyk}: maski ${Object.keys(maski).length}, grupy ${grupy.length}`);
+    if (!svg.includes('mask="url(#t-mbb)"')) zle_.push(`${rm.id}: brak skorupy suportu`);
+    let odblask = 0;
+    grupy.forEach(([, i, tresc]) => {
+      for (const g of tresc.matchAll(/<g [^>]*stroke="(#000|#fff)"[^>]*>(.*?)<\/g>/g)) for (const p of g[2].matchAll(/d="([^"]+)"[^>]*transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)) {
+        if (g[1] === '#fff') odblask++;
+        if (!maski[i] || !maski[i].has(p[1])) { zle_.push(`${rm.id}: pas spoza warstwy m${i}`); continue; }
+        const z = p[1].match(/-?\d+(?:\.\d+)?/g).map(Number), c = [z[z.length - 2] - z[0], z[z.length - 1] - z[1]], v = [+p[2], +p[3]];
+        const lc = Math.hypot(...c), lv = Math.hypot(...v); if (lv < 0.3) continue;      // translate ma jedno miejsce po przecinku
+        if (Math.abs(c[0] * v[0] + c[1] * v[1]) / lc / lv > 0.12) zle_.push(`${rm.id}: pas nieprostopadły do rury (m${i})`);
+        const ku = (v[0] * SW[0] + v[1] * SW[1]) / lv;
+        if (g[1] === '#000' ? ku > 0.01 : ku < -0.01) zle_.push(`${rm.id}: ${g[1] === '#000' ? 'cień ku światłu' : 'odblask od światła'} (m${i})`);
+      }
+    });
+    if ((wyk === 'mat') !== (odblask === 0)) zle_.push(`${rm.id}/${wyk}: odblasków ${odblask}`);
+  }));
+  T(!zle_.length, `cieniowanie ramy: ${[...new Set(zle_)].slice(0, 6).join('; ')}`);
+})();
+
+// ── trenażery i rowery smart: katalog, rysunek każdego modelu, samo przednie koło na trenażerze, opis do okienka ──
+(() => {
+  const zle_ = [], TR = { ...SUP, rodzaj: 'trenazer' };
+  T(S.TRENAZERY.length === 5 && S.SMARTY.length === 5 && S.TYPY.map((t) => t.id).join() === 'szosa,trenazer,smart', `katalog: ${S.TRENAZERY.length} trenażerów, ${S.SMARTY.length} rowerów smart, tryby ${S.TYPY.map((t) => t.id)}`);
+  S.TRENAZERY.forEach((t) => S.RAMY.forEach((rm) => {
+    const svg = S.rysuj({ ...TR, wyglad: { rama: rm.id, kola: 'czasowka', tryb: 'trenazer', trenazer: t.id } }, { id: 't' }).svg;
+    const kola = (svg.match(/class="rk-kolo"/g) || []).length;
+    if (!svg.includes(`class="rk-trenazer" data-model="${t.id}"`) || kola !== 1 || /NaN|undefined/.test(svg)) zle_.push(`${t.id}/${rm.id}: model ${svg.includes(`data-model="${t.id}"`)}, kół ${kola}`);
+    if (svg !== S.rysuj({ ...TR, wyglad: { rama: rm.id, kola: 'trzy', tryb: 'trenazer', trenazer: t.id } }, { id: 't' }).svg) zle_.push(`${t.id}/${rm.id}: Czasówka na trenażerze inna niż Trzy ramiona`);
+  }));
+  S.SMARTY.forEach((t) => {
+    const svg = S.rysuj({ ...TR, nazwa: 'Ala Ma', wyglad: { tryb: 'smart', smart: t.id, rama: 'poscig', kola: 'czasowka' } }, { id: 't' }).svg;
+    if (!svg.includes(`class="rk-korpus" data-model="${t.id}"`) || svg.includes('rk-kolo') || svg.includes('rk-trenazer') || !svg.includes('>ALA MA<') || /NaN|undefined/.test(svg)) zle_.push(`smart ${t.id}`);
+    if (S.rysuj({ ...TR, wyglad: { tryb: 'smart', smart: t.id, napis: 'brak' } }, { id: 't' }).svg.includes('rk-napis')) zle_.push(`smart ${t.id}: napis mimo „Brak”`);
+  });
+  T(!zle_.length, `rysunki trenażerów i rowerów smart: ${zle_.slice(0, 5).join('; ')}`);
+  const typ = (r, w) => S.typRoweru({ ...SUP, ...r, wyglad: w });
+  T(typ({ rodzaj: 'szosa' }, { tryb: 'smart' }) === 'szosa' && typ({ rodzaj: 'trenazer' }, {}) === 'trenazer' && typ({ rodzaj: 'trenazer' }, { tryb: 'smart' }) === 'smart' && typ({ rodzaj: 'trenazer' }, { tryb: 'zly' }) === 'trenazer', 'tryb roweru z rodzaju i wyglad.tryb');
+  const op = [S.opisWygladu({ ...SUP, wyglad: { rama: 'strzala', kolor: { wzor: 'jednolity', barwy: ['#D7262E'] } } }), S.opisWygladu({ ...TR, wyglad: { rama: 'strzala', trenazer: 'skrzydlo', kolor: { wzor: 'jednolity', barwy: ['#D7262E'] } } }),
+    S.opisWygladu({ ...TR, wyglad: { tryb: 'smart', smart: 'luk', kolor: { wzor: 'jednolity', barwy: ['#D7262E'] } } })];
+  T(op.join(' / ') === 'Strzała, Czerwień / Strzała na trenażerze Skrzydło, Czerwień / Rower smart Łuk, Czerwień', `opis do okienka: ${op.join(' / ')}`);
+  const n = (x) => S.normujWyglad(x, TR);
+  T(n({ tryb: 'smart', smart: 'nie-ma', trenazer: 7 }).smart === 'grzbiet' && n({ tryb: 'x' }).tryb === 'trenazer' && n({ trenazer: 'kolyska' }).trenazer === 'kolyska', 'zepsuty tryb, trenażer i model wracają do domyślnych');
+  const cz = (t) => S.czesciNowego('n-ab12cd', t, '2026-12-06').map((c) => c.typ + (c.odKm === 0 ? '@0' : '')).join();
+  T(cz('szosa') === 'lancuch@0,kaseta@0,oponaP@0,oponaT@0,klocki@0,owijka' && cz('trenazer') === 'lancuch@0,kaseta@0,stery,owijka' && cz('smart') === 'owijka', `części nowego roweru według trybu: ${cz('szosa')} / ${cz('trenazer')} / ${cz('smart')}`);
+})();
+
+// ── zapis w wersji 2: dodane, usunięte, wymiany, zepsute wpisy, zapis z wersji 1 ──
+(() => {
+  const pam = {}; global.localStorage = { getItem: (k) => (k in pam ? pam[k] : null), setItem: (k, v) => { pam[k] = String(v); }, removeItem: (k) => { delete pam[k]; } };
+  const wczytaj = (z) => { if (z === undefined) delete pam['k2.rowery']; else pam['k2.rowery'] = typeof z === 'string' ? z : JSON.stringify(z); return S.zastosujZapis(S.kopia(S.PRZYKLAD)); };
+  const ok1 = wczytaj({ rowery: { superior: { nazwa: 'Stary Zapis', wyglad: { rama: 'strzala' } } } });
+  T(ok1.rowery.map((r) => r.nazwa).join() === `Stary Zapis,${S.PRZYKLAD.rowery[1].nazwa}` && ok1.rowery[0].wyglad.rama === 'strzala', 'zapis z wersji 1 (same rowery) nadal działa');
+  const nw = { id: 'n-ab12cd', nazwa: 'Nowy Jeden', rodzaj: 'trenazer', masa: null, km: 0, czas: 0, jazdy: 0, od: '2026-12-06', kmTydz: 0, czesci: S.czesciNowego('n-ab12cd', 'smart', '2026-12-06'), ustawienie: SUP.ustawienie, wyglad: { tryb: 'smart', smart: 'studio' } };
+  const d2 = wczytaj({ wersja: 2, rowery: { 'n-ab12cd': { nazwa: 'Po Zmianie' } }, dodane: [nw, { ...nw, id: 'zly id' }, { ...nw, id: 'n-ab12cd' }, { id: 'n-zz99zz', nazwa: '<b>', rodzaj: 'x', masa: 'ciężki', km: -5, czesci: [{ id: 'a', typ: 'nie-ma', od: '2026-01-01' }, { id: 'b', typ: 'owijka', od: 'wczoraj' }], ustawienie: { siodlo: 99999 }, wyglad: 'zly' }],
+    usuniete: ['superior', 7], wymiany: { 't-lan': { od: '2026-12-01', odKm: 900 }, 'z-kal': { od: 'zle' }, 't-kas': { odKm: -3 } } });
+  const nr = d2.rowery.find((r) => r.id === 'n-ab12cd'), zz = d2.rowery.find((r) => r.id === 'n-zz99zz'), trek = d2.rowery.find((r) => r.id === 'trek');
+  T(d2.rowery.map((r) => r.id).join() === 'trek,n-ab12cd,n-zz99zz', `wersja 2: usunięty superior, dodane bez duplikatu i bez złego identyfikatora (${d2.rowery.map((r) => r.id)})`);
+  T(nr.nazwa === 'Po Zmianie' && S.typRoweru(nr) === 'smart' && nr.wyglad.smart === 'studio' && nr.czesci.length === 1 && nr.masa === null, 'wersja 2: nowy rower z nakładką nazwy z kreatora, model smart, część owijka, masa nieznana');
+  T(zz.nazwa === 'Rower' && zz.rodzaj === 'szosa' && zz.masa === null && zz.km === 0 && zz.czesci.length === 0 && zz.ustawienie.siodlo === SUP.ustawienie.siodlo && S.typRoweru(zz) === 'szosa', `wersja 2: zepsuty nowy rower — pole po polu do domyślnych (${JSON.stringify({ n: zz.nazwa, r: zz.rodzaj, m: zz.masa, km: zz.km, c: zz.czesci.length })})`);
+  const lan = trek.czesci.find((c) => c.id === 't-lan'), kas = trek.czesci.find((c) => c.id === 't-kas'), kas0 = S.PRZYKLAD.rowery[1].czesci.find((c) => c.id === 't-kas');
+  T(lan.od === '2026-12-01' && lan.odKm === 900 && kas.odKm === kas0.odKm && kas.od === kas0.od, 'wersja 2: wymiana z datą i przebiegiem; zła wymiana pominięta');
+  T(wczytaj('nie-json').rowery.length === 2 && wczytaj({ dodane: 'x', usuniete: { a: 1 }, wymiany: [] }).rowery.length === 2, 'zapis nie-JSON i złe typy list — dane przykładowe');
+  // siódmy rower z zapisu zostaje (Garaż pilnuje 6 na kopii roboczej; „Anuluj” po usunięciu nie może skasować nowego roweru)
+  const sie = [0, 1, 2, 3, 4].map((i) => ({ ...nw, id: `n-ab12c${i}` }));
+  T(wczytaj({ wersja: 2, dodane: sie }).rowery.length === 7, 'siedem rowerów z zapisu — żaden nie znika');
+  // „Zapisz” Sprzętu: usunięcie, nowy rower, wymiana; nakładka usuniętego roweru sprzątnięta
+  wczytaj({ wersja: 2, rowery: { superior: { nazwa: 'Do Usuniecia' }, trek: { nazwa: 'Zostaje' } } });
+  const kopia = S.zastosujZapis(S.kopia(S.PRZYKLAD)); kopia.rowery.shift(); kopia.rowery.push(S.kopia(nw)); kopia.rowery[0].czesci[0].od = '2026-12-06';
+  S.zapiszSprzet(kopia); const z = JSON.parse(pam['k2.rowery']);
+  T(z.wersja === 2 && JSON.stringify(z.usuniete) === '["superior"]' && z.dodane.length === 1 && z.dodane[0].id === 'n-ab12cd' && z.wymiany[kopia.rowery[0].czesci[0].id].od === '2026-12-06' && !z.rowery.superior && z.rowery.trek.nazwa === 'Zostaje',
+    `„Zapisz” Sprzętu: ${JSON.stringify({ u: z.usuniete, d: z.dodane.length, w: Object.keys(z.wymiany), r: Object.keys(z.rowery) })}`);
+  delete global.localStorage;
+})();
+
 const URZ_ALL = [['iPad 1180 (kursor)', { viewport: { width: 1180, height: 820 } }], ['iPad 1180 (dotyk)', { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } }],
   ['iPhone 15 Pro', devices['iPhone 15 Pro']], ['iPhone SE', devices['iPhone SE']]];
 const URZ = process.env.JEDNO ? URZ_ALL.slice(0, 1) : process.env.URZ ? URZ_ALL.filter(([n]) => n.includes(process.env.URZ)) : URZ_ALL;
@@ -60,10 +150,14 @@ const STAN = () => {
     szkic: getComputedStyle(q('.tp-okno-szkic')).display !== 'none',
     pw: q('#tp-pyt-wyglad').open, pwTekst: q('#tp-pyt-wyglad .tp-pw-ost').textContent, pwRys: qa('#tp-pyt-wyglad .tp-pw-rys svg').length,
     pwNazwy: qa('#tp-pyt-wyglad [data-pw-n]').map((e) => e.textContent).join(' → '),
-    rodzaj: zazn('.rk-rodzaj'), trenazer: q('.rk-rodzaj [data-w="trenazer"]') && q('.rk-rodzaj [data-w="trenazer"]').getAttribute('aria-disabled'),
+    rodzaj: zazn('.rk-rodzaj'), tryby: qa('.rk-rodzaj [role=radio]').map((b) => b.dataset.w + (b.getAttribute('aria-disabled') ? '!' : '')).join(','),
+    zakladki: qa('.rk-zak [role=tab]').map((b) => b.dataset.zak).join(','),
+    model: (q('.rk-rys [data-model]') || { dataset: {} }).dataset.model || null, kolaRys: qa('.rk-rys .rk-kolo').length,
+    trenazery: qa('.rk-siatka[aria-label="Model trenażera"] .rk-opcja').length, smarty: qa('.rk-siatka[aria-label="Model roweru smart"] .rk-opcja').length,
     zak: (qa('.rk-zak [role=tab]').find((b) => b.getAttribute('aria-selected') === 'true') || {}).dataset?.zak,
     panel: q('#rk-panel') && q('#rk-panel').getAttribute('aria-labelledby'),
-    ramy: qa('.rk-siatka:not(.kola):not(.wzory) .rk-opcja').length, rama: zazn('.rk-siatka:not(.kola):not(.wzory)'),
+    ramy: qa('.rk-siatka[aria-label="Model ramy"] .rk-opcja').length, rama: zazn('.rk-siatka[aria-label="Model ramy"]'),
+    wybranyModel: zazn('.rk-siatka[aria-label="Model trenażera"]') || zazn('.rk-siatka[aria-label="Model roweru smart"]'),
     kola: qa('.rk-siatka.kola .rk-opcja').length, kolo: zazn('.rk-siatka.kola'),
     tryb: zazn('.rk-tryb'), wzory: qa('.rk-siatka.wzory .rk-opcja').length, wzor: zazn('.rk-siatka.wzory'),
     sloty: qa('.rk-sloty [role=radio]').map((b) => `${b.textContent}:${b.getAttribute('aria-checked')}:${getComputedStyle(b.querySelector('.rk-slot-kolko')).backgroundColor}`),
@@ -117,13 +211,10 @@ const UKLAD = () => {
     let k = await karta();
     T(k.rys === `BUTTON:Dostosuj rower · ${SUP.nazwa}:0` && k.dost === 'Dostosuj', `${nazwa}: rysunek aktywnej karty to przycisk „Dostosuj” (${k.rys}, ${k.dost})`);
     T(k.napis === SUP.nazwa.toLocaleUpperCase('pl'), `${nazwa}: nazwa na rurze dolnej w Garażu (${k.napis})`);
-    const tr = await ev(() => { const x = document.querySelector('.sp-a-karta[data-rower="trek"] .sp-a-rys'); return x.getAttribute('aria-disabled') === 'true' && x.querySelector('.sp-a-dost [class*="lock-simple"]') ? 'ok' : 'x'; });
-    T(tr === 'ok', `${nazwa}: karta trenażera — „Dostosuj” nieczynne z kłódką`);
-    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(500);
-    await klik('.sp-a-karta.aktywna .sp-a-rys', { force: true }); await p.waitForTimeout(300);    // aria-disabled — Playwright bez force nie kliknie
-    T((await st()).widok === 'sprzet', `${nazwa}: dotknięcie nieczynnego „Dostosuj” na trenażerze nic nie otwiera`);
+    const tr = await ev(() => { const x = document.querySelector('.sp-a-karta[data-rower="trek"] .sp-a-rys'); return { dis: x.getAttribute('aria-disabled'), pedzel: !!x.querySelector('.sp-a-dost [class*="paint-brush"]'), model: (x.querySelector('[data-model]') || {}).dataset?.model }; });
+    T(tr.dis === null && tr.pedzel && tr.model === 'kolumna', `${nazwa}: karta trenażera — „Dostosuj” czynne, rama na trenażerze Kolumna (${JSON.stringify(tr)})`);
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(500);
-    T(await ev(() => document.querySelector('.sp-a-nowy .sp-a-dodaj').getAttribute('aria-disabled')) === 'true', `${nazwa}: „Dodaj rower” nadal nieczynne`);
+    T(await ev(() => document.querySelector('.sp-a-nowy .sp-a-dodaj').getAttribute('aria-disabled')) === null, `${nazwa}: „Dodaj rower” czynne`);
     await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(500);
     // karta nieaktywna: dotknięcie rysunku tylko ją wybiera, nie otwiera kreatora
     T(await ev(() => document.querySelector('.sp-a-karta:not(.aktywna) .sp-a-rys').tabIndex) === -1, `${nazwa}: rysunek nieaktywnej karty poza Tab`);
@@ -133,15 +224,31 @@ const UKLAD = () => {
     T(s.widok === 'rower' && s.tytul === 'Dostosuj rower' && s.form === 'tp-rower-form' && s.zapiszOff, `${nazwa}: widok kreatora (${s.widok}, „${s.tytul}”, form ${s.form}, Zapisz ${s.zapiszOff ? 'wył.' : 'WŁ.'})`);
     T(s.fokus === (mysz ? 'rk-nazwa' : 'tp-okno-wstecz'), `${nazwa}: fokus po otwarciu ${s.fokus} (${mysz ? 'nazwa' : 'wróć — bez klawiatury ekranowej'})`);
     T(s.nazwa === SUP.nazwa && s.licznik === `${[...SUP.nazwa].length}/30` && s.napis === SUP.nazwa.toLocaleUpperCase('pl'), `${nazwa}: nazwa, licznik, napis na rurze (${s.nazwa}, ${s.licznik}, ${s.napis})`);
-    T(s.rodzaj === 'szosa' && s.trenazer === 'true', `${nazwa}: Szosa wybrana, Trenażer nieczynny (${s.rodzaj}, ${s.trenazer})`);
+    T(s.rodzaj === 'szosa' && s.tryby === 'szosa,trenazer,smart' && s.zakladki === 'rama,kola,kolor', `${nazwa}: Szosa wybrana, trzy tryby czynne, zakładki szosy (${s.rodzaj}; ${s.tryby}; ${s.zakladki})`);
     T(s.zak === 'rama' && s.panel === 'rk-zak-rama' && s.ramy === S.RAMY.length && S.RAMY.length === 10 && s.rama === W0.rama, `${nazwa}: zakładka Rama, ${s.ramy} ram, wybrana ${s.rama}`);
     T(s.chipy === `${S.rama(W0.rama).nazwa} | ${S.zestaw(W0.kola).nazwa} | ${S.nazwaBarwy(W0.kolor.barwy[0])}`, `${nazwa}: pigułki podsumowania (${s.chipy})`);
     const miniatury = await ev(() => [...document.querySelectorAll('.rk-siatka .rk-opcja-rys svg')].length);
     T(miniatury === 10, `${nazwa}: miniatury ram (${miniatury})`);
 
-    // trenażer nieczynny
-    await klik('.rk-rodzaj [data-w="trenazer"]', { force: true }); s = await st();
-    T(s.rodzaj === 'szosa' && s.zapiszOff, `${nazwa}: dotknięcie Trenażera nic nie zmienia`);
+    // tryby: Trenażer (zakładki, 5 trenażerów, rama na trenażerze), Smart (Model · Kolor, 5 modeli), powrót do Szosy
+    await klik('.rk-rodzaj [data-w="trenazer"]'); s = await st();
+    T(s.rodzaj === 'trenazer' && s.zakladki === 'trenazer,rama,kola,kolor' && s.zak === 'trenazer' && s.trenazery === 5 && s.wybranyModel === W0.trenazer && s.model === W0.trenazer && s.kolaRys === 1 && !s.zapiszOff && s.szkic,
+      `${nazwa}: Trenażer — zakładki ${s.zakladki}, ${s.trenazery} trenażerów, rysunek ${s.model} z jednym kołem (${s.kolaRys}), „Zapisz” czynne`);
+    T(s.chipy === `${S.trenazer(W0.trenazer).nazwa} | ${S.rama(W0.rama).nazwa} | ${S.zestaw(W0.kola).nazwa} | ${S.nazwaBarwy(W0.kolor.barwy[0])}`, `${nazwa}: pigułki trenażera (${s.chipy})`);
+    await klik('.rk-siatka [data-w="skrzydlo"]'); s = await st();
+    T(s.model === 'skrzydlo' && s.wybranyModel === 'skrzydlo' && s.chipy.startsWith('Skrzydło'), `${nazwa}: wybór trenażera Skrzydło (${s.model}, ${s.chipy})`);
+    await klik('.rk-zak [data-zak="kola"]'); s = await st();
+    const tabKola = await ev(() => [...document.querySelectorAll('.rk-siatka.kola .rk-opcja')].map((b) => b.dataset.w + ':' + b.querySelectorAll('.rk-kolo').length).join(','));
+    T(s.kola === 9 && !tabKola.includes('czasowka') && tabKola.split(',').every((x) => x.endsWith(':1')) && await ev(() => document.querySelector('.rk-siatka.kola').getAttribute('aria-label')) === 'Przednie koło',
+      `${nazwa}: Koło na trenażerze — 9 przednich kół, bez Czasówki, każde pojedyncze (${tabKola})`);
+    await klik('.rk-rodzaj [data-w="smart"]'); s = await st();
+    T(s.rodzaj === 'smart' && s.zakladki === 'smart,kolor' && s.zak === 'smart' && s.smarty === 5 && s.model === W0.smart && s.kolaRys === 0 && s.chipy === `${S.smart(W0.smart).nazwa} | ${S.nazwaBarwy(W0.kolor.barwy[0])}`,
+      `${nazwa}: Rower smart — zakładki ${s.zakladki}, ${s.smarty} modeli, rysunek ${s.model} bez kół, pigułki ${s.chipy}`);
+    await klik('.rk-siatka [data-w="luk"]'); s = await st();
+    T(s.model === 'luk' && s.chipy.startsWith('Łuk'), `${nazwa}: wybór modelu Łuk (${s.model})`);
+    await klik('.rk-rodzaj [data-w="szosa"]'); s = await st();
+    T(s.rodzaj === 'szosa' && s.zakladki === 'rama,kola,kolor' && s.zak === 'rama' && s.model === null && s.kolaRys === 2 && s.zapiszOff && !s.szkic,
+      `${nazwa}: powrót do Szosy — wybory z innych trybów nie liczą się jako zmiana (Zapisz ${s.zapiszOff ? 'wył.' : 'WŁ.'}, szkic ${s.szkic})`);
 
     // rama → Zapisz czynne; powrót do wyjściowej → znów wyłączone
     await klik(`.rk-siatka [data-w="${RAMA2.id}"]`); s = await st();
@@ -344,6 +451,53 @@ const UKLAD = () => {
     T(zn === 'brak' && k.napis === null, `${nazwa}: napis Brak zapisany i karta w Garażu bez napisu (${zn}, ${k.napis})`);
     await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(250);
 
+    // ── trenażer → rower smart: zapis z okienkiem (opis trybu), Garaż i przeładowanie ──
+    if ((await st()).widok === 'profil') { await klik('[data-sekcja="sprzet"]'); await p.waitForTimeout(400); } else await doSprzetu();
+    await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(600); await doKreatora(); s = await st();
+    const WT = S.wygladRoweru(S.PRZYKLAD.rowery[1]);
+    T(s.tytul === 'Dostosuj rower' && s.rodzaj === 'trenazer' && s.zak === 'trenazer' && s.model === WT.trenazer && s.zapiszOff, `${nazwa}: trenażer otwiera się w trybie Trenażer (${s.rodzaj}, ${s.zak}, ${s.model})`);
+    await klik('.rk-zak [data-zak="kola"]'); await klik('.rk-siatka.kola [data-w="gleb85"]'); s = await st();
+    T(s.kolo === 'gleb85' && s.kolaRys === 1 && s.chipy.includes('Głębokie 85'), `${nazwa}: przednie koło Głębokie 85 — na rysunku wciąż jedno koło (${s.kolaRys})`);
+    await klik('.rk-rodzaj [data-w="smart"]'); await klik('.rk-siatka [data-w="wiatrak"]');
+    await klik('[type=submit]'); await p.waitForTimeout(250); s = await st();
+    const pwA = await ev(() => [...document.querySelectorAll('#tp-pyt-wyglad .tp-pw-rys')].map((x) => x.getAttribute('aria-label')).join(' / '));
+    T(s.pw && s.pwTekst === 'Poprzedni wygląd przepadnie' && pwA === `Teraz: ${S.opisWygladu(S.PRZYKLAD.rowery[1])} / Nowy: Rower smart Wiatrak, ${S.nazwaBarwy(WT.kolor.barwy[0])}`, `${nazwa}: okienko — opis trybu (${pwA})`);
+    await klik('#tp-pyt-wyglad [data-odp="tak"]'); await p.waitForTimeout(400); s = await st(); k = await karta();
+    const zt = JSON.parse(s.zapis).rowery.trek;
+    T(s.widok === 'sprzet' && k.rower === 'trek' && zt.rodzaj === 'trenazer' && zt.wyglad.tryb === 'smart' && zt.wyglad.smart === 'wiatrak' && zt.wyglad.trenazer === WT.trenazer && zt.wyglad.kola === WT.kola
+      && await ev(() => !!document.querySelector('.sp-a-karta.aktywna .rk-korpus[data-model="wiatrak"]')), `${nazwa}: zapis roweru smart — karta trenażera z modelem Wiatrak, zapis bez wyborów trybu Trenażer (${JSON.stringify(zt.wyglad)})`);
+    await p.reload(); await ev(() => document.fonts.ready); await doSprzetu(); await klik('.sp-a-kropki [data-i="1"]'); await p.waitForTimeout(600); await doKreatora(); s = await st();
+    T(s.rodzaj === 'smart' && s.model === 'wiatrak' && s.zapiszOff, `${nazwa}: po przeładowaniu kreator otwiera rower smart (${s.rodzaj}, ${s.model})`);
+    await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(300);
+
+    // ── powrót z kreatora: Garaż wraca na SWOJE przewinięcie (nie przejmuje kreatora), a straż przewijania kreatora nie
+    //    rusza Garażu po szybkim „Anuluj” zaraz po dotknięciu kafelka ──
+    const g0 = await ev(() => { const t = document.querySelector('.tp-okno-tresc'); t.scrollTop = Math.min(40, t.scrollHeight - t.clientHeight); return t.scrollTop; });
+    await ev(() => document.querySelector('.sp-a-karta.aktywna .sp-a-rys').click()); await p.waitForTimeout(350);
+    await ev(() => { document.querySelector('.tp-okno-tresc').scrollTop = 300; }); await p.waitForTimeout(100);
+    await klik('.rk-siatka [aria-checked="false"]'); await klik('[data-akcja="anuluj"]'); await p.waitForTimeout(500);
+    const g1 = await ev(() => Math.round(document.querySelector('.tp-okno-tresc').scrollTop));
+    T((await st()).widok === 'sprzet' && Math.abs(g1 - g0) <= 1, `${nazwa}: po „Anuluj” Garaż na swoim przewinięciu (${g0} → ${g1})`);
+
+    // ── „Dodaj rower” → „Nowy rower”: pusta nazwa, zapis bez okienka, części według trybu, komunikat bez „Cofnij” ──
+    await klik('.sp-a-kropki .plus'); await p.waitForTimeout(600); await klik('.sp-a-karta.aktywna .sp-a-dodaj'); await p.waitForTimeout(400); s = await st();
+    const ph = await ev(() => document.querySelector('#rk-nazwa').placeholder);
+    T(s.widok === 'rower' && s.tytul === 'Nowy rower' && s.nazwa === '' && ph === 'Nazwa roweru' && !s.zapiszOff && s.szkic && s.rodzaj === 'szosa' && s.zak === 'rama',
+      `${nazwa}: „Nowy rower” — pusta nazwa z podpowiedzią, „Zapisz” czynne, „Niezapisane zmiany”, Szosa (${s.tytul}, ${s.rodzaj})`);
+    await klik('[type=submit]'); await p.waitForTimeout(200); s = await st();
+    T(s.widok === 'rower' && s.blad === 'Wpisz nazwę' && !s.pw && !JSON.parse(s.zapis).dodane.length, `${nazwa}: „Zapisz” bez nazwy — błąd, nic nie dodane (${s.blad})`);
+    await p.fill('#rk-nazwa', 'Zwift Ride'); await klik('.rk-rodzaj [data-w="smart"]'); await klik('.rk-siatka [data-w="modul"]');
+    await klik('[type=submit]'); await p.waitForTimeout(450); s = await st();
+    const nz = JSON.parse(s.zapis), dod = nz.dodane[0] || {};
+    const tst = await ev(() => { const t = document.querySelector('.sp-toast'); return t.hidden ? null : `${t.querySelector('span').textContent}|${t.querySelector('button').hidden ? 'bez' : 'z'} Cofnij`; });
+    k = await karta();
+    T(!s.pw && s.widok === 'sprzet' && nz.dodane.length === 1 && /^n-[a-z0-9]{4,24}$/.test(dod.id) && dod.nazwa === 'Zwift Ride' && dod.rodzaj === 'trenazer' && dod.wyglad.tryb === 'smart' && dod.wyglad.smart === 'modul' && dod.masa === null && dod.km === 0 && dod.od === '2026-12-06'
+      && dod.czesci.map((c) => c.typ).join() === 'owijka', `${nazwa}: nowy rower zapisany bez okienka — w k2.rowery.dodane (${JSON.stringify(dod).slice(0, 160)})`);
+    T(k.aria === 'Zwift Ride' && tst === 'Dodano rower · Zwift Ride|bez Cofnij' && (await st()).zapiszOff, `${nazwa}: Garaż — nowa karta wybrana, komunikat bez „Cofnij”, „Zapisz” Sprzętu wyłączone (${k.aria}, ${tst})`);
+    await p.reload(); await ev(() => document.fonts.ready); await doSprzetu(); k = await karta();
+    const karty3 = await ev(() => [...document.querySelectorAll('.sp-a-karta[data-rower]')].map((x) => x.getAttribute('aria-label')).join(','));
+    T(karty3.endsWith(',Zwift Ride') && karty3.split(',').length === 3, `${nazwa}: po przeładowaniu nowy rower w Garażu (${karty3})`);
+
     // zepsuty zapis — strona działa, rower wraca do domyślnego
     await ev(() => localStorage.setItem('k2.rowery', '{"rowery":{"superior":{"nazwa":"<b>","wyglad":{"rama":"nie-ma","kola":7,"kolor":{"wzor":"x","barwy":["zly"]}}}}}'));
     await p.reload(); await ev(() => document.fonts.ready); await doSprzetu(); k = await karta();
@@ -362,14 +516,18 @@ const UKLAD = () => {
   if (!process.env.BEZ_MIARY) { const przed = zle;
     const c = await b.newContext({ locale: 'pl-PL', reducedMotion: 'reduce' }); const p = await c.newPage();
     await p.goto(U + '#pulpit'); await p.evaluate(() => document.fonts.ready);
-    for (const H of [820, 568]) for (let W = 320; W <= 1400; W += 10) {
+    for (const H of [820, 568]) for (let W = +(process.env.W_OD || 320); W <= +(process.env.W_DO || 1400); W += 10) {     // W_OD/W_DO: wycinek przy szukaniu błędu
       await p.setViewportSize({ width: W, height: H });
+      // dwie klatki: wykresy pulpitu POD oknem przerysowują się po zmianie rozmiaru w następnej klatce (ResizeObserver →
+      // requestAnimationFrame) i przez tę jedną klatkę dokument bywa szerszy (1000 → 1010 px: 1238 px) — to nie kreator
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       await p.evaluate(() => { const d = document.querySelector('#tp-profil'); if (!d.open) document.querySelector('.tp-bok-ja').click();
         if (d.dataset.widokOkna !== 'rower') { if (d.dataset.widokOkna !== 'sprzet') document.querySelector('[data-sekcja="sprzet"]').click(); document.querySelector('.sp-a-karta.aktywna .sp-a-rys').click(); } });
-      for (const [zak, tryb, napis] of [['rama'], ['kola'], ['kolor', 'jednolity'], ['kolor', 'wzor'], ['kolor', 'jednolity', 'napis']]) {
-        await p.evaluate(([zak, tryb, napis]) => { document.querySelector(`.rk-zak [data-zak="${zak}"]`).click(); if (tryb) { const b = document.querySelector(`.rk-tryb [data-w="${tryb}"]`); if (b.getAttribute('aria-checked') !== 'true') b.click(); }
-          document.querySelector(`.rk-sloty [data-w="${napis ? document.querySelectorAll('.rk-sloty [data-w]').length - 1 : 0}"]`)?.click(); }, [zak, tryb, napis]);
-        const u = await p.evaluate(UKLAD), o = `${W}×${H} ${zak}${tryb ? '/' + tryb : ''}${napis ? '/napis' : ''}`;
+      for (const [zak, tryb, napis, typ] of [['rama'], ['kola'], ['kolor', 'jednolity'], ['kolor', 'wzor'], ['kolor', 'jednolity', 'napis'], ['trenazer', null, null, 'trenazer'], ['kola', null, null, 'trenazer'], ['kolor', 'wzor', null, 'trenazer'], ['smart', null, null, 'smart'], ['rama', null, null, 'szosa']]) {
+        await p.evaluate(([zak, tryb, napis, typ]) => { if (typ) document.querySelector(`.rk-rodzaj [data-w="${typ}"]`).click();
+          document.querySelector(`.rk-zak [data-zak="${zak}"]`).click(); if (tryb) { const b = document.querySelector(`.rk-tryb [data-w="${tryb}"]`); if (b.getAttribute('aria-checked') !== 'true') b.click(); }
+          document.querySelector(`.rk-sloty [data-w="${napis ? document.querySelectorAll('.rk-sloty [data-w]').length - 1 : 0}"]`)?.click(); }, [zak, tryb, napis, typ]);
+        const u = await p.evaluate(UKLAD), o = `${W}×${H} ${typ ? typ + ' ' : ''}${zak}${tryb ? '/' + tryb : ''}${napis ? '/napis' : ''}`;
         T(!u.brak, `${o}: brak kreatora`);
         T(!u.przewija, `${o}: przewijanie w poziomie`);
         T(!u.wylewa.length, `${o}: poza oknem: ${u.wylewa.slice(0, 3).join('; ')}`);
@@ -387,7 +545,7 @@ const UKLAD = () => {
       });
       T(pw.otwarte && pw.w && pw.para && pw.przyc && pw.ost, `${W}×${H} okienko zapisu ${pw.R} (rysunki ${pw.rys}): w oknie ${pw.w}, para ${pw.para}, przyciski ${pw.przyc}, ostrzeżenie ${pw.ost}`);
     }
-    console.log(`szerokości 320–1400 × 2 wysokości × 5 stanów + okienko zapisu: ${zle === przed ? 'OK' : zle - przed + ' błędów'}`);
+    console.log(`szerokości 320–1400 × 2 wysokości × 10 stanów (trzy tryby) + okienko zapisu: ${zle === przed ? 'OK' : zle - przed + ' błędów'}`);
     await c.close();
   }
   await b.close();

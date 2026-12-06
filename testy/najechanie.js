@@ -92,10 +92,9 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     const pod = await p.evaluate(([x, y, s]) => { const e = document.elementFromPoint(x, y), k = document.querySelector(s); return `pod kursorem ${e ? e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] : '—'}, w karcie: ${!!(e && k && k.contains(e))}, krycie ${k && getComputedStyle(k).opacity}`; }, [xy[0], xy[1], s]);
     T(xy[2] > 6 && w0.split('§')[0] !== w1.split('§')[0] && w1.split('§')[1] === 'pointer', `sprzęt A: karta drugiego roweru (wystaje ${Math.round(xy[2])} px): zmiana po najechaniu, kursor ${w1.split('§')[1]}; ${pod}`);
   }
-  { // okienko „Dodaj rower” na środku: nieczynne — kursor „niedostępne”, bez udawania reakcji
-    await p.click('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(500);
-    const s = '.sp-a-nowy .sp-a-dodaj'; await p.mouse.move(2, 818); await p.waitForTimeout(60); const w0 = await wyglad(s); await p.hover(s, { force: true }); await p.waitForTimeout(220); const w1 = await wyglad(s);
-    T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `sprzęt A: nieczynne „Dodaj rower” — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`);
+  // okienko „Dodaj rower”: czynne od 6.12.2026 (trzecia runda) — rączka i reakcja jak każde klikalne pole
+  await p.click('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(500); await sprawdz('.sp-a-nowy .sp-a-dodaj', 'sprzęt A: Dodaj rower');
+  {
     await p.click('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(500);
   }
   // kreator roweru (6.12.2026): wejście z rysunku na aktywnej karcie, wszystkie pola wyboru
@@ -105,8 +104,7 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
   await sprawdz('.rk-nazwa', 'kreator: nazwa', 'text'); await sprawdz('.rk-losuj', 'kreator: Losuj');
   await sprawdz('.rk-chip[data-zak="kolor"]', 'kreator: pigułka podsumowania'); await sprawdz('.rk-zak [data-zak="kola"]', 'kreator: zakładka Koła (nieaktywna)');
   await sprawdz('.rk-siatka [aria-checked="false"]', 'kreator: model ramy');
-  { const s = '.rk-rodzaj [data-w="trenazer"]'; await p.mouse.move(2, 818); await p.waitForTimeout(60); const w0 = await wyglad(s); await p.hover(s); await p.waitForTimeout(220); const w1 = await wyglad(s);
-    T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `kreator: nieczynny Trenażer — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`); }
+  await sprawdz('.rk-rodzaj [data-w="trenazer"]', 'kreator: tryb Trenażer (czynny od 6.12.2026)');
   await p.click('.rk-zak [data-zak="kola"]'); await p.waitForTimeout(250); await sprawdz('.rk-siatka.kola [aria-checked="false"]', 'kreator: koła');
   await p.click('.rk-zak [data-zak="kolor"]'); await p.waitForTimeout(250);
   await sprawdz('.rk-tryb [aria-checked="false"]', 'kreator: Wzór'); await sprawdz('.rk-barwa[aria-checked="false"]:not(.rk-wlasna)', 'kreator: barwa z palety');

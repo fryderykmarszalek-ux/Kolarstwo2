@@ -178,8 +178,12 @@ Research i limity: `docs/sprzet-research.md`. Wersje B Serwis i C Schemat usuni�
 - **A · Garaż:** karuzela (scroll-snap, strzałki tylko przy kursorze, kropki). Karta: z lewej pigułka
   rodzaju, **pod nią data „Od …”**; **„Usuń rower” w prawym górnym rogu**, działa tylko w aktywnej
   karcie, wąsko skrót „Usuń”.
-  - **„Dodaj rower” — NIECZYNNE** do czasu, aż zajmiemy się funkcją: `aria-disabled`, kursor
-    niedostępne, bez udawanej reakcji, kropka z plusem, bez „Usuń”.
+  - **„Dodaj rower” — CZYNNE od 6.12.2026** (trzecia runda): otwiera kreator jako **„Nowy rower”** (pusta
+    nazwa z podpowiedzią, Szosa, „Zapisz” od razu czynne). **Limit 6 rowerów** (`S.MAKS_ROWEROW`): szósty
+    → karta z kłódką i „Najwyżej 6 rowerów”, `aria-disabled`. „Anuluj” z nowego roweru wraca na kartę Dodaj.
+  - **NIE COFAĆ (Anuluj wracało na pierwszy rower):** schowany widok zeruje `scrollLeft` toru, a przeglądarka
+    zgłasza to jak przewinięcie palcem → wybór skakał na rower 0. Straż `if (!tor.clientWidth) return`
+    w obsłudze przewijania + flaga `naDodaj`. Ten sam błąd miało „Dostosuj → Anuluj”.
   - „Usuń rower” **pyta** (`#tp-pyt-rower`), potem pasek z „Cofnij” (6 s) na to samo miejsce.
   - **NIE COFAĆ (czerwony „Usuń” po „Nie”):** klasa `.cisza` przy `pointerdown`, reguła
     `:not(.cisza):hover`, zdejmowana dopiero prawdziwym ruchem myszy; fokus wraca na przycisk tylko po
@@ -193,8 +197,18 @@ Research i limity: `docs/sprzet-research.md`. Wersje B Serwis i C Schemat usuni�
   i „Brak rowerów”.
 - **C · Wyposażenie:** trenażer i kask. **Garmin i pas tętna NIE tutaj** (→ Connectors); kreska
   licznika na rysunku roweru to rysunek.
-- **Usuwanie i „Wymieniono” — kopia robocza do zamknięcia widoku, „Zapisz” wyłączone** (zapis razem
-  z „Dodaj rower”). **Nazwa, rodzaj i wygląd roweru — trwale, przez kreator** (`k2.rowery`).
+- **KAŻDE OKNO ZAPISUJE TO, CO W NIM ZMIENIONO (6.12.2026).** Kreator zapisuje nazwę, tryb i wygląd od
+  razu po swoim „Zapisz” (a nowy rower — dopisuje). Garaż i Części trzymają usunięcia i „Wymieniono”
+  w kopii roboczej: stopka mówi „Niezapisane zmiany”, „Zapisz” Sprzętu je utrwala, „Anuluj” porzuca.
+  „Cofnij” w pasku cofa i zdejmuje znacznik. Komunikat „Dodano rower · X” jest **bez „Cofnij”** — nowy
+  rower jest już zapisany, cofnięcie robi się przez „Usuń rower”.
+- **Zapis `k2.rowery` w wersji 2:** `{wersja:2, rowery (nakładki), dodane, usuniete, wymiany}`. Każde pole
+  sprawdzane osobno (zły identyfikator, duplikat, zły typ → pomijane, pola nowego roweru do domyślnych).
+  Zapis z wersji 1 nadal działa. **Limit przy wczytaniu to 12, nie 6** — Garaż pilnuje szóstki na kopii
+  roboczej, a scenariusz „usuń (niezapisane) → dodaj nowy → Anuluj” daje w zapisie siedem; ucięcie przy
+  wczytaniu skasowałoby zapisany rower.
+- **Pasek rowerów w B przy więcej niż dwóch** (`data-wiele`) przewija się w poziomie, pełne nazwy,
+  wybrany staje na widoku.
 - **Zużycie:** część w km = przebieg roweru − przebieg przy montażu (`odKm`); czasowa — od daty montażu.
   Wkrótce od 80% (`S.PROG_WKROTCE`), do wymiany od 100%. Limity w `S.CZESCI` ze źródłami; **klocki,
   owijka, kalibracja to wartości robocze do poprawy przez Fryderyka**.
@@ -202,16 +216,33 @@ Research i limity: `docs/sprzet-research.md`. Wersje B Serwis i C Schemat usuni�
   **TREK INDOOR ma na Stravie 7,0 kg — do sprawdzenia z Fryderykiem.** Kask ma własny rysunek.
 
 ### Kreator roweru — „Dostosuj rower” (6.12.2026)
-Projekt: `docs/kreator-roweru.md`. Na razie tylko szosa.
-- **Wejście:** rysunek aktywnej karty w Garażu jest przyciskiem z pigułką **„Dostosuj”**. Na trenażerze
-  nieczynne (kłódka) do czasu kreatora trenażera. **„Dodaj rower” nadal nieczynne.**
+Projekt: `docs/kreator-roweru.md` (§6: trenażer, rower smart, Dodaj rower).
+- **Wejście:** rysunek aktywnej karty w Garażu jest przyciskiem z pigułką **„Dostosuj”** — na każdym rowerze,
+  także trenażerze i smart. „Dodaj rower” otwiera ten sam kreator jako „Nowy rower”.
+- **TRZY TRYBY (trzecia runda, 6.12.2026): Szosa · Trenażer · Rower smart.** Tryb = `rodzaj` + `wyglad.tryb`
+  (`S.typRoweru`): smart to rodzaj `trenazer` z `tryb: 'smart'` — dla Stravy i części to wciąż jazda
+  wirtualna. Zakładki według trybu: szosa **Rama · Koła · Kolor**, trenażer **Trenażer · Rama · Koło ·
+  Kolor**, smart **Model · Kolor**. Wąsko (kontener ≤ 539 px) ikona nad napisem i „Smart” zamiast
+  „Rower smart” (przy 488 px był ucięty — zmierzone).
+  - **5 trenażerów** (`S.TRENAZERY`, `wyglad.trenazer`): Kolumna (Wahoo KICKR), Skrzydło (Tacx NEO 2T),
+    Szkielet (Elite Suito, litera A), Zamach (Zwift Hub / JetBlack Volt), Kołyska (rocker plate).
+  - **5 rowerów smart** (`S.SMARTY`, `wyglad.smart`): Grzbiet (KICKR Bike), Łuk (NEO Bike Plus), Wiatrak
+    (Wattbike Atom), Studio (Stages SB20), Moduł (Zwift Ride). **Smart zastępuje trenażer, ramę i koła** —
+    zostaje kolor i napis.
+  - **NA TRENAŻERZE TYLKO PRZEDNIE KOŁO** (decyzja Fryderyka): tylne zdjęte, zakładka „Koło”, 9 zestawów
+    bez Czasówki (tył-dysk nie istnieje); zapisana Czasówka rysuje się tam jak Trzy ramiona.
+  - **Przeskok między trybami nie jest zmianą** (`WIDAC`): zapisuje się i porównuje tylko to, co widać
+    w bieżącym trybie, reszta wraca z otwarcia. Szosa → Smart → Szosa = brak „Niezapisanych zmian”.
 - **Widok-dziecko Sprzętu** (`sekcje.rower`, rodzic `sprzet`); okno rośnie do 1100 × 860. Po powrocie Garaż
-  ma tę samą kopię roboczą, rower i zakładkę. Fokus: dotyk → ‹ (bez klawiatury ekranowej), kursor → nazwa.
-- **Układ:** na górze **Szosa · Trenażer** (trenażer nieczynny). **Scena** = nazwa + duży rysunek + trzy
+  ma tę samą kopię roboczą, rower, zakładkę **i przewinięcie** (`przewRodzica` w `pokazWidok`; wcześniej Garaż
+  przejmował przewinięcie kreatora — po „Dodaj rower” karta stała z ukrytą górą). Straż przewijania kreatora
+  milknie, gdy kreator jest schowany — inaczej szybkie „Anuluj” po dotknięciu kafelka cofało Garaż. Fokus: dotyk → ‹ (bez klawiatury ekranowej), kursor → nazwa.
+- **Układ:** na górze przełącznik trybów. **Scena** = nazwa + duży rysunek + trzy
   pigułki (model · koła · kolor; dotknięcie przełącza zakładkę i stawia zakładki na widoku, tuż pod sceną).
   Scena **przyklejona**: szeroko lewa kolumna, wąsko nad opcjami. **Niski ekran wąsko (telefon) — ściśnięta,
   ale przyklejona**: bez podglądu wybór barwy jest na ślepo. Szeroko i nisko — przewija się (byłaby wyższa
-  niż okno). Opcje w `.tp-podzakladki`: **Rama · Koła · Kolor**.
+  niż okno). Opcje w `.tp-podzakladki` według trybu; przy czterech zakładkach wąsko — ikona nad napisem,
+  a na niskim telefonie pigułki bez ikon (cztery nie mieściły się w jednym rzędzie na SE).
 - **Katalog w `rower-wyglad.js`, kod widoku nie zna modeli z nazwy:** 10 ram (każda z inną sylwetką),
   10 zestawów kół, 20 barw + „Własny”, 10 wzorów z częściami, wykończenie Połysk · Mat · Metalik.
   **Każdy wzór pamięta swoje barwy do zamknięcia kreatora**, jednolity — swoją barwę.
@@ -221,7 +252,8 @@ Projekt: `docs/kreator-roweru.md`. Na razie tylko szosa.
   sonda pilnuje, że żaden kokpit nie wchodzi w przednią oponę.
 - **Napis na ramie:** `wyglad.napis` = `'auto'` (kontrast do barwy pod napisem) · `'brak'` · hex. W Kolorze
   osobny slot „Napis” z kafelkami Auto i Brak.
-- **ZAPIS TYLKO PRZEZ „ZAPISZ” + OKIENKO.** Wybory zmieniają wyłącznie podgląd; stopka mówi „Niezapisane
+- **ZAPIS TYLKO PRZEZ „ZAPISZ” + OKIENKO** (nowy rower — bez okienka, nie ma czego stracić; opis w okienku
+  mówi tryb: „Strzała na trenażerze Skrzydło”, „Rower smart Łuk”). Wybory zmieniają wyłącznie podgląd; stopka mówi „Niezapisane
   zmiany”. „Zapisz” otwiera `#tp-pyt-wyglad` (Teraz → Nowy, „Poprzedni wygląd przepadnie”); Nie, Esc,
   tło = nic się nie zapisuje. Pusta nazwa → błąd, bez okienka. ‹ / Anuluj / Esc porzucają szkic.
 - **NIE COFAĆ — straż przewijania:** Safari na iPadzie podskakiwało widokiem „na górę” przy każdym
@@ -235,10 +267,15 @@ Projekt: `docs/kreator-roweru.md`. Na razie tylko szosa.
   znika na żywo. **Ołówek w spoczynku, licznik w tym samym miejscu przy pisaniu. Czcionka z szerokości
   pola — domyślna nazwa mieści się w całości** (na iPadzie pionowo i na SE była ucięta). Nazwa stoi też na
   rurze dolnej rysunku, na żywo.
-- **Losuj:** rama, koła, malowanie; nazwa zostaje. Podgląd od razu, Garaż dopiero po „Zapisz”.
+- **Losuj** w obrębie trybu (szosa: rama, koła; trenażer: + model, bez Czasówki; smart: model) i zawsze
+  malowanie; nazwa zostaje. Podgląd od razu, Garaż dopiero po „Zapisz”.
 - **Zapis `k2.rowery`** (nazwa, rodzaj, wygląd na rower) — wariant B: wybory, nie rysunek. Zepsuty zapis →
   wartości domyślne. **Rysunek roweru wszędzie z `S.svg` w `rower-wyglad.js`** (każdy z własnym `id`, bo
   `<defs>` na jednej stronie muszą mieć różne identyfikatory).
+- **NIE COFAĆ — każda rura ramy ma własną maskę** (trzecia runda, 6.12.2026). Rury dzieliły jedną maskę,
+  a cień i odblask przesuwały się o stały wektor: cień rury górnej przechodził przez podsiodłową, na rurach
+  pionowych pas wyjeżdżał poza koniec rury — na jasnym lakierze rama wyglądała jak szklany szkielet z prętami
+  w środku (zrzut Fryderyka IMG_0786). Teraz lakier pod maską TEJ rury, pasy prostopadle do niej.
 - **NIE COFAĆ:** reguły CSS dla najwęższego ekranu stoją **na końcu sekcji** (wyżej bazowe je nadpisywały);
   kontener kreatora jest **nazwany** (`rk`), bo pole nazwy jest drugim kontenerem; `.rk-scena-w` daje
   **biały podkład** przyklejonej scenie (przez jej zaokrąglone rogi prześwitywały opcje).
@@ -304,9 +341,10 @@ nic nie jest decyzją. **Danych zdrowotnych nigdy do repo** (publiczne).
 ## 5b. NA CZYM STANĘLIŚMY — 6.12.2026
 
 - **Zrobione:** okno profilu — edycja, zdjęcie, data, Budowa ciała (BMI, WHtR, dziennik masy), Strefy
-  (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru dla szosy** (6.12: rama, koła, kolor, nazwa;
-  druga runda: dwie czasówki, napis, zapis z potwierdzeniem, straż przewijania).
-- **Następny krok w Sprzęcie:** kreator **trenażera** („trenażerowe zrobimy zaraz”), potem „Dodaj rower”.
+  (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru** (6.12: rama, koła, kolor, nazwa;
+  druga runda: dwie czasówki, napis, zapis z potwierdzeniem, straż przewijania; trzecia runda: rama bez
+  prześwitu, trzy tryby z 5 trenażerami i 5 rowerami smart, **„Dodaj rower” czynne**, „Zapisz” Sprzętu).
+- **Następny krok w Sprzęcie:** czeka na ocenę Fryderyka (wygląd trenażerów i smartów na iPadzie).
 - **Do sprawdzenia na iPadzie:** czy kreator dalej skacze na górę (straż sprawdzona tylko w Chromium);
   przewijanie kółkiem nad kartami; format pola daty w dzienniku.
 - **Otwarte pytania:** „Moc progowa” — okienko z wyliczonym progiem (jest) czy drugie pole do wpisania?
@@ -330,6 +368,24 @@ nic nie jest decyzją. **Danych zdrowotnych nigdy do repo** (publiczne).
 - Pełna regresja `testy/wszystko.sh` → tylko przy zmianie wspólnej (rama, `web.css`, reguły ogólne
   w `style.css`, czcionki, `app.js` poza rejestrem jednej sekcji) i przed większym wydaniem.
 - **Mutacje obowiązkowe dla każdej nowej kontroli.**
+- **SKRÓCONE SPRAWDZANIE — decyzja Fryderyka z 6.12.2026** („1,5 h na jedno okienko to sporo”; wybrał
+  skrót pod warunkiem tej samej dokładności strony). Obowiązuje od następnej zmiany:
+  - **Mutacje: 5–6, nie wszystkie** — przy najbardziej ryzykownych kontrolach (zapis danych, usuwanie,
+    utrata pracy), reszta losowo. Mutacje sprawdzają testy, nie stronę (23 z 23 z 6.12 nie znalazły
+    żadnego błędu strony). Puszczać w tle, równolegle z pisaniem dokumentacji.
+  - **Przegląd szerokości: okolice progów** (±30 px wokół każdego `@container`/`@media`, który zmiana
+    dotyka, plus 320, iPad 1180, 1400), nie wszystkie 109 szerokości. Oba prawdziwe błędy z 6.12
+    siedziały przy progach.
+  - **Nigdy dwie ciężkie sondy naraz** — obciążenie daje fałszywe porażki i powtórki.
+  - **Zrzuty ekranu ZOSTAJĄ** — złapały błąd, którego nie złapała żadna sonda (przewinięty Garaż).
+- **„Szukanie błędów bez zmian”** — raz na jakiś czas Fryderyk poprosi wprost o przegląd bez zmieniania
+  czegokolwiek. **Zakres: tylko to, co mogło się zmienić od OSTATNIEGO PRZEGLĄDU** (poprawka Fryderyka
+  z 6.12.2026) — `git diff <commit ostatniego przeglądu>..HEAD` mówi, które pliki i sekcje; do tego
+  wszystko, co od nich zależy (wspólne pliki → cała strona). W tym zakresie pełna dokładność: wszystkie
+  urządzenia, wszystkie szerokości, zrzuty na iPadzie i telefonie, przejście ręczne. **Nic nie
+  poprawiać** — lista znalezisk z priorytetem i jedno pytanie, od czego zacząć. Po przeglądzie zapisać
+  tu jego commit i datę, żeby następny wiedział, skąd liczyć.
+  - Ostatni przegląd: jeszcze żadnego (pierwszy liczy od początku projektu).
 
 ## 7. Praca między urządzeniami
 

@@ -122,15 +122,19 @@
     // stuknięcie gdziekolwiek obok okienka je zamyka
     okno.addEventListener('pointerdown', (e) => { if (menuOtwarte() && !menu.contains(e.target) && !kredka.contains(e.target)) zamknijMenu(); }, true);
 
+    // przewinięcie rodzica przy wejściu do widoku-dziecka (Sprzęt → kreator) — wraca po powrocie. Bez tego Garaż
+    // przejmował przewinięcie kreatora: po „Dodaj rower” karta nowego roweru stała z ukrytą górą (pigułka, „Usuń”)
+    const przewRodzica = {};
     function pokazWidok(w, opcje) {
-      const sk = sekcje[w], powrot = !!(opcje && opcje.powrot);
+      const sk = sekcje[w], powrot = !!(opcje && opcje.powrot), byl = okno.dataset.widokOkna;
+      if (sk && sk.rodzic && sk.rodzic === byl) przewRodzica[byl] = tresc.scrollTop;
       okno.dataset.widokOkna = w;
       tytulWidoku.textContent = sk ? sk.tytul : 'Edytuj profil';
       zapisz.setAttribute('form', sk ? sk.form.id : form.id);    // jedno „Zapisz” w stopce — zawsze dla otwartego widoku
       if (sk) {
         start = null; zamknijMenu();
         sk.otworz(powrot);
-        if (!powrot) tresc.scrollTop = 0;
+        tresc.scrollTop = powrot ? przewRodzica[w] || 0 : 0;
         if (powrot && sk.fokusPowrotu) sk.fokusPowrotu().focus();
         else (dotyk ? wstecz : sk.fokus()).focus();    // na dotyku fokus w polu otwierałby klawiaturę
       } else if (w === 'edycja') {
@@ -969,20 +973,34 @@
     })();
 
     // ───── sekcja „Sprzęt” — zakładki A Garaż · B Części · C Wyposażenie (5.12.2026), wspolne/sprzet-widok.js ─────
-    // Akcje („Wymieniono”, „Usuń rower”) działają na kopii roboczej, „Zapisz” zostaje wyłączone — zapis przyjdzie z dodawaniem roweru.
+    // Akcje („Wymieniono”, „Usuń rower”) działają na kopii roboczej; „Zapisz” zapisuje je i wraca do profilu (6.12.2026).
+    // Zasada: każde okno zapisuje to, co w nim zmieniono — rower zbudowany albo dodany w kreatorze zapisuje sam kreator.
     (function () {
       const f = okno.querySelector('#tp-sprzet-form');
       if (!f) return;
-      f.addEventListener('submit', (e) => e.preventDefault());
+      const V = window.SPRZET_WIDOK, S = window.SPRZET;
+      const stanSprzetu = () => { const z = !!V && V.zmienione(); zapisz.disabled = !z; okno.classList.toggle('szkic', z); };
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!V || !V.zmienione()) return;
+        const w = V.zapisz();
+        okno.classList.toggle('bez-zapisu', !w.trwale);
+        okno.classList.remove('szkic');
+        pokazWidok('profil');
+      });
       let edytowany = null;
-      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz(powrot) {
-        zapisz.disabled = true;
-        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.otworz(f, powrot, { dostosuj(r) { edytowany = r; pokazWidok('rower'); } });
+      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => !!V && V.zmienione(), fokus: () => wstecz, otworz(powrot) {
+        if (V) V.otworz(f, powrot, {
+          dostosuj(r) { edytowany = r; pokazWidok('rower'); },
+          dodaj() { edytowany = S.nowyRower(); pokazWidok('rower'); },
+          zmiana: stanSprzetu,
+        });
+        stanSprzetu();
       } };
       // kreator roweru (6.12.2026) — widok-dziecko Sprzętu: ‹, Anuluj i Esc wracają do Garażu bez zapisu (szkic przepada).
       // „Zapisz” NIE zapisuje od razu: pyta okienkiem „Teraz → Nowy” z ostrzeżeniem o utracie poprzedniego wyglądu
       // (prośba Fryderyka, 6.12.2026). Tak = zapis i powrót do Garażu; Nie, Esc i dotknięcie obok = zostajesz w kreatorze.
-      const fr = okno.querySelector('#tp-rower-form'), K = window.KREATOR, S = window.SPRZET;
+      const fr = okno.querySelector('#tp-rower-form'), K = window.KREATOR;
       if (!fr || !K) return;
       const pw = document.getElementById('tp-pyt-wyglad');
       let pwKlawiatura = false;
@@ -991,18 +1009,19 @@
         if (!w.ok) return;
         okno.classList.toggle('bez-zapisu', !w.trwale);
         okno.classList.remove('szkic');
-        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.zastosuj(w.id, w.zmiany);
+        if (window.SPRZET_WIDOK) { if (w.nowy) window.SPRZET_WIDOK.dodaj(w.rekord); else window.SPRZET_WIDOK.zastosuj(w.id, w.zmiany); }
         pokazWidok('sprzet', { powrot: true });
       }
       fr.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!K.sprawdz()) return;
-        if (!pw || !pw.showModal) { zapiszRower(); return; }
-        const pp = K.przedPo(), opis = (r) => { const w = S.wygladRoweru(r); return `${S.rama(w.rama).nazwa}, ${w.kolor.wzor === 'jednolity' ? S.nazwaBarwy(w.kolor.barwy[0]) : S.wzor(w.kolor.wzor).nazwa}`; };
+        // nowy rower zapisuje się bez okienka „Teraz → Nowy” — nie ma poprzedniego wyglądu, który mógłby przepaść
+        if (K.nowy() || !pw || !pw.showModal) { zapiszRower(); return; }
+        const pp = K.przedPo();
         ['teraz', 'nowy'].forEach((k) => {
           const r = pp[k], rys = pw.querySelector(`[data-pw="${k}"]`);
           rys.innerHTML = S.rysuj(r, { id: `pw-${k}` }).svg;
-          rys.setAttribute('aria-label', `${k === 'teraz' ? 'Teraz' : 'Nowy'}: ${opis(r)}`);
+          rys.setAttribute('aria-label', `${k === 'teraz' ? 'Teraz' : 'Nowy'}: ${S.opisWygladu(r)}`);
           pw.querySelector(`[data-pw-n="${k}"]`).textContent = S.oczyscNazwe(r.nazwa);
         });
         pw.querySelector('.tp-pw-ost span').textContent = pp.wyglad && pp.nazwa ? 'Poprzedni wygląd i nazwa przepadną'
@@ -1024,10 +1043,12 @@
           if (pwKlawiatura && !zapisz.disabled) zapisz.focus(); else okno.focus({ preventScroll: true });
         });
       }
-      sekcje.rower = { tytul: 'Dostosuj rower', form: fr, rodzic: 'sprzet', zmienione: () => K.zmienione(), fokus: () => K.fokus(), otworz() {
+      // tytuł z otwieranego roweru: „Dodaj rower” → „Nowy rower”, karta roweru → „Dostosuj rower”
+      const stanKreatora = () => { const z = K.zmienione(); zapisz.disabled = !z; okno.classList.toggle('szkic', z); };
+      sekcje.rower = { get tytul() { return edytowany && edytowany.nowy ? 'Nowy rower' : 'Dostosuj rower'; }, form: fr, rodzic: 'sprzet', zmienione: () => K.zmienione(), fokus: () => K.fokus(), otworz() {
         if (!edytowany) return;
-        K.otworz(fr, edytowany, () => { const z = K.zmienione(); zapisz.disabled = !z; okno.classList.toggle('szkic', z); });
-        zapisz.disabled = true;
+        K.otworz(fr, edytowany, stanKreatora);
+        stanKreatora();
       } };
     })();
 
