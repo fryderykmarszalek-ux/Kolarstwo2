@@ -25,5 +25,6 @@ Do 5.12.2026 leżały tylko w pamięci jednej sesji czatu — przeniesione tu, �
 | `cialo.js`, `talia-sonda.js`, `waga-sonda.js`, `miara-*.js`, `podpisy*.js` | Budowa ciała i dziennik masy |
 | `kafle.js` | trzy kafle sekcji w oknie profilu, żywe rysunki |
 | `sprzet.js` | Sprzęt: zakładki A Garaż · B Części · C Wyposażenie na 4 urządzeniach (litery z klawiatury, usuwanie roweru z pytaniem i „Cofnij”, okienko „Dodaj rower”, przewijanie okna kółkiem nad kartami) + układ co 10 px od 320 do 1400; oczekiwane liczby liczone w sondzie z danych przykładowych przy zegarze 5.12.2026. `URZ=SE`, `SZER=320-400`, `TYLKO_MIARA=1` |
+| `kreator.js` | kreator roweru „Dostosuj rower” na 4 urządzeniach: wejście z karty (trenażer i „Dodaj rower” nieczynne), Zapisz / Anuluj / ‹ / Esc, ramy, koła, kolor i wzory (pamięć barw), nazwa (licznik, błędy, napis na rurze), Losuj, klawiatura, pigułki, zapis `k2.rowery`, przeładowanie, zepsuty zapis + układ co 10 px od 320 do 1400 (bez tolerancji na wielokropek; domyślna nazwa mieści się w polu). `JEDNO=1`, `URZ=SE`, `BEZ_MIARY=1` |
 | `urzadzenia.js` | przegląd 21 urządzeń |
 | `podglad-*.js` | zrzuty ekranu do obejrzenia |

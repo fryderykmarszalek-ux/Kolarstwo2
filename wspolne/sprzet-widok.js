@@ -110,8 +110,13 @@
 
   // ═════════════════════════════ A · GARAŻ ═════════════════════════════
   function kartaRoweru(r) {
-    const rd = S.RODZAJE[r.rodzaj], rys = h('div', { class: 'sp-a-rys', 'aria-hidden': 'true' }), s = stanRoweru(r);
-    rys.innerHTML = S.svg(r).svg;
+    const rd = S.RODZAJE[r.rodzaj], s = stanRoweru(r);
+    // rysunek jest wejściem do kreatora („Dostosuj”, 6.12.2026); trenażer czeka na swój kreator — do tego czasu nieczynny
+    const nieczynny = r.rodzaj === 'trenazer';
+    const obraz = h('span', { class: 'sp-a-obraz', 'aria-hidden': 'true' });
+    obraz.innerHTML = S.svg(r, { id: `sp-r-${r.id}` }).svg;
+    const rys = h('button', { class: 'sp-a-rys', type: 'button', tabindex: '-1', 'aria-label': `Dostosuj rower · ${r.nazwa}`, 'aria-disabled': nieczynny ? 'true' : null },
+      obraz, h('span', { class: 'sp-a-dost', 'aria-hidden': 'true' }, ik(nieczynny ? 'lock-simple' : 'paint-brush', 'bold'), h('span', { text: 'Dostosuj' })));
     return h('article', { class: 'sp-a-karta', 'data-rower': r.id, style: `--k:${rd.kolor};--k-tlo:${rd.tlo}`, 'aria-label': r.nazwa },
       // góra karty: po lewej rodzaj i pod nim „Od …”, po prawej „Usuń rower” (czynny tylko na aktywnej karcie)
       h('div', { class: 'sp-a-karta-g' },
@@ -161,7 +166,7 @@
       [...kropki.children].forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
       karty.forEach((x, j) => x.classList.toggle('aktywna', j === i));
       lewo.disabled = i === 0; prawo.disabled = i === karty.length - 1;
-      karty.forEach((x, j) => { const u = x.querySelector('.sp-a-usun'); if (u) u.tabIndex = j === i ? 0 : -1; });   // Tab tylko do aktywnej karty
+      karty.forEach((x, j) => { x.querySelectorAll('.sp-a-usun, .sp-a-rys').forEach((u) => { u.tabIndex = j === i ? 0 : -1; }); });   // Tab tylko do aktywnej karty
     }
     let rafId = 0;
     tor.addEventListener('scroll', () => {
@@ -190,6 +195,8 @@
     tor.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); idz(miejsce + (e.key === 'ArrowRight' ? 1 : -1)); } });
     karty.forEach((x, i) => x.addEventListener('click', () => { if (i !== miejsce) idz(i); }));   // aktywne okienko „Dodaj rower” — nic (nieczynne)
     karty.forEach((x, i) => {
+      const d = x.querySelector('.sp-a-rys');
+      if (d) d.addEventListener('click', () => { if (i === miejsce && d.getAttribute('aria-disabled') !== 'true' && nawigacja.dostosuj) nawigacja.dostosuj(S.kopia(R[i])); });
       const u = x.querySelector('.sp-a-usun'); if (!u) return;
       u.addEventListener('click', () => { if (i === miejsce) zapytajOUsuniecie(i, u); });
       // Safari (iPad) zostawia :hover na stukniętym przycisku, a po zamknięciu okienka nie przelicza go, póki kursor stoi —
@@ -355,8 +362,13 @@
   });
 
   // form — formularz widoku „Sprzęt” (app.js); za każdym otwarciem świeża kopia robocza i pierwszy rower
-  V.otworz = (form) => {
-    dane = S.kopia(S.PRZYKLAD); dzis = S.dzis(); rower = 0;
+  // powrot — wejście z widoku-dziecka (kreator roweru): kopia robocza, wybrany rower i zakładka zostają;
+  // nav.dostosuj(rower) — otwiera kreator (app.js)
+  let nawigacja = {};
+  V.otworz = (form, powrot, nav) => {
+    nawigacja = nav || {};
+    if (!(powrot && dane)) { dane = S.zastosujZapis(S.kopia(S.PRZYKLAD)); rower = 0; }
+    dzis = S.dzis();
     przedCofnij = null; clearTimeout(zegar);
     tresc = h('div', { class: 'sp-tresc' });
     toastT = h('span');
@@ -368,6 +380,12 @@
     form.replaceChildren(korzen);
     korzen.addEventListener('click', (e) => { const b = e.target.closest('.sp-wiecej [data-akcja="wymien"]'); if (b) wymien(b.dataset.wl, b.dataset.cz); });
     nowaZakladka();
+  };
+
+  // po zapisie w kreatorze: nazwa, rodzaj i wygląd roweru w kopii roboczej (zapis trwały robi kreator)
+  V.zastosuj = (id, z) => {
+    const r = dane && dane.rowery.find((x) => x.id === id); if (!r) return;
+    r.nazwa = z.nazwa; r.rodzaj = z.rodzaj; r.wyglad = z.wyglad;
   };
 
   global.SPRZET_WIDOK = V;

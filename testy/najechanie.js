@@ -98,6 +98,22 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `sprzęt A: nieczynne „Dodaj rower” — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`);
     await p.click('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(500);
   }
+  // kreator roweru (6.12.2026): wejście z rysunku na aktywnej karcie, wszystkie pola wyboru
+  await sprawdz('.sp-a-karta.aktywna .sp-a-rys', 'sprzęt A: rysunek roweru („Dostosuj”)');
+  await p.click('.sp-a-karta.aktywna .sp-a-rys'); await p.waitForTimeout(400);
+  await p.evaluate(() => document.activeElement.blur());      // fokus po otwarciu stoi w nazwie — sprawdzamy najechanie, nie fokus
+  await sprawdz('.rk-nazwa', 'kreator: nazwa', 'text'); await sprawdz('.rk-losuj', 'kreator: Losuj');
+  await sprawdz('.rk-chip[data-zak="kolor"]', 'kreator: pigułka podsumowania'); await sprawdz('.rk-zak [data-zak="kola"]', 'kreator: zakładka Koła (nieaktywna)');
+  await sprawdz('.rk-siatka [aria-checked="false"]', 'kreator: model ramy');
+  { const s = '.rk-rodzaj [data-w="trenazer"]'; await p.mouse.move(2, 818); await p.waitForTimeout(60); const w0 = await wyglad(s); await p.hover(s); await p.waitForTimeout(220); const w1 = await wyglad(s);
+    T(w1.split('§')[1] === 'not-allowed' && w0.split('§')[0] === w1.split('§')[0], `kreator: nieczynny Trenażer — kursor ${w1.split('§')[1]}, ${w0.split('§')[0] === w1.split('§')[0] ? 'bez zmiany wyglądu' : 'zmienia wygląd'}`); }
+  await p.click('.rk-zak [data-zak="kola"]'); await p.waitForTimeout(250); await sprawdz('.rk-siatka.kola [aria-checked="false"]', 'kreator: koła');
+  await p.click('.rk-zak [data-zak="kolor"]'); await p.waitForTimeout(250);
+  await sprawdz('.rk-tryb [aria-checked="false"]', 'kreator: Wzór'); await sprawdz('.rk-barwa[aria-checked="false"]:not(.rk-wlasna)', 'kreator: barwa z palety');
+  await sprawdz('.rk-wlasna', 'kreator: własny kolor'); await sprawdz('.rk-wyk [aria-checked="false"]', 'kreator: wykończenie');
+  await p.click('.rk-tryb [data-w="wzor"]'); await p.waitForTimeout(250);
+  await sprawdz('.rk-siatka.wzory [aria-checked="false"]', 'kreator: wzór'); await sprawdz('.rk-sloty [aria-checked="false"]', 'kreator: część wzoru');
+  await p.click('[data-akcja="anuluj"]'); await p.waitForTimeout(300);
   await p.click('.sp-a-karta.aktywna .sp-a-usun'); await p.waitForTimeout(200);
   await sprawdz('#tp-pyt-rower [data-odp="nie"]', 'pytanie o rower: Nie'); await sprawdz('#tp-pyt-rower [data-odp="tak"]', 'pytanie o rower: Tak, usuń');
   await p.click('#tp-pyt-rower [data-odp="nie"]'); await p.waitForTimeout(200);

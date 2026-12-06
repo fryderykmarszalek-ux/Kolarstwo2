@@ -974,9 +974,26 @@
       const f = okno.querySelector('#tp-sprzet-form');
       if (!f) return;
       f.addEventListener('submit', (e) => e.preventDefault());
-      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz() {
+      let edytowany = null;
+      sekcje.sprzet = { tytul: 'Sprzęt', form: f, zmienione: () => false, fokus: () => wstecz, otworz(powrot) {
         zapisz.disabled = true;
-        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.otworz(f);
+        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.otworz(f, powrot, { dostosuj(r) { edytowany = r; pokazWidok('rower'); } });
+      } };
+      // kreator roweru (6.12.2026) — widok-dziecko Sprzętu: ‹, Anuluj i Esc wracają do Garażu, „Zapisz” zapisuje i wraca
+      const fr = okno.querySelector('#tp-rower-form'), K = window.KREATOR;
+      if (!fr || !K) return;
+      fr.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const w = K.zapisz();
+        if (!w.ok) return;
+        okno.classList.toggle('bez-zapisu', !w.trwale);
+        if (window.SPRZET_WIDOK) window.SPRZET_WIDOK.zastosuj(w.id, w.zmiany);
+        pokazWidok('sprzet', { powrot: true });
+      });
+      sekcje.rower = { tytul: 'Dostosuj rower', form: fr, rodzic: 'sprzet', zmienione: () => K.zmienione(), fokus: () => K.fokus(), otworz() {
+        if (!edytowany) return;
+        K.otworz(fr, edytowany, () => { zapisz.disabled = !K.zmienione(); });
+        zapisz.disabled = true;
       } };
     })();
 

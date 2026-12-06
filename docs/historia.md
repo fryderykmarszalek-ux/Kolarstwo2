@@ -838,3 +838,50 @@ Praca z sesji na Macu nie była nigdzie widoczna z iPada: sesja działała lokal
 wspólną pamięcią jest GitHub. **Każdą zmianę kończyć wysłaniem na GitHuba**, a decyzje
 dopisywać tutaj — inaczej żyją na jednym urządzeniu, tak jak koszulki w `localStorage`
 na starej stronie.
+
+---
+
+## 6.12.2026 — Kreator roweru („Dostosuj rower”), szosa
+
+Zamówienie Fryderyka: dostosowanie rowerów z edycją, wyraźny podział szosa / trenażer (zaczynamy od szosy),
+10 modeli ramy o różnej geometrii, koła, kolor jednolity albo wzór z barwami dla każdej części, i najważniejsze —
+nazwa. Najpierw projekt interfejsu (`docs/kreator-roweru.md`), potem kod. „Dodaj rower” zostaje nieczynne.
+
+**Zbudowane:** `wspolne/rower-wyglad.js` (katalog: 10 ram — Strzała, Piórko, Klasyk, Maraton, Fala, Maszt, Igrek,
+Kratownica, Pościg, Taran; 10 zestawów kół; 20 barw; 10 wzorów; wykończenia; geometria z prawdziwych wymiarów
+w mm — stack, reach, kąty, długości rur; rysunek SVG, który zastąpił stary rysunek z `sprzet.js`; zapis
+`k2.rowery`) i `wspolne/rower-kreator.js` (widok). Rysunki ram sprawdzone na arkuszu próbnym przed wpięciem —
+poprawione po nim: mieszek amortyzatora Maratonu zasłonięty podkładkami, pas tęczy za nisko, gwiazdy za małe,
+szczęka tylnego hamulca Klasyka w oponie, Pościg za mało inny (dziś: górna rura opada do przodu, niska główka),
+napis nieczytelny na szachownicy (dostał obrys).
+
+**Błędy złapane w przeglądarce przed wysłaniem:**
+- Garaż po ponownym otwarciu Sprzętu wracał na zakładkę A — zerowanie wpisane razem z obsługą powrotu
+  z kreatora. Złapała to istniejąca sonda `sprzet.js` (4 błędy, po jednym na urządzenie).
+- Na iPadzie z kursorem samo kliknięcie obok nazwy „dotykało” pole, więc później błąd nazwy wyskakiwał już
+  w trakcie pisania. Teraz pole jest dotknięte dopiero, gdy coś w nim wpisano.
+- Przez zaokrąglone rogi przyklejonej sceny prześwitywały opcje spod spodu — biały podkład `.rk-scena-w`.
+- Paleta na telefonie miała 4 kolumny i zajmowała pół ekranu — teraz 7 (5 poniżej 300 px).
+- Na niskim telefonie (iPhone ma w Safari ok. 660 px) scena odklejała się i przy wyborze barw roweru nie było
+  widać — teraz zostaje przyklejona, ściśnięta.
+- Na iPhonie SE „Trenaż…” i „Meta…” ucięte, a przegląd szerokości tego nie widział: „Metalik” wystawał o 1 px,
+  a sonda dopuszczała 1 px tolerancji. Tolerancja zdjęta (1 px wystarcza przeglądarce do wielokropka).
+  Do tego reguły dla najwęższego stały w CSS PRZED regułami bazowymi, więc były po cichu nadpisywane.
+- Domyślna nazwa ucięta na iPadzie pionowo (820 px: „Superior Road X”) i na SE — ołówek z licznikiem zabierały
+  74 px. Teraz licznik pokazuje się przy pisaniu w miejscu ołówka, a pismo liczy się z szerokości pola.
+- Kontener zapytań: pole nazwy stało się drugim kontenerem, więc nienazwane `@container` w środku sceny pytałyby
+  o złe pudełko — kontener kreatora nazwany `rk`.
+- Pigułka podsumowania: głęboko w palecie dotknięcie „Rama” zmieniało zakładkę, ale zostawiało widok na dole,
+  z zakładkami schowanymi pod sceną. Teraz zakładki stają tuż pod sceną.
+- Stary rysunek roweru w `sprzet.js` (geometria, `S.svg`, 141 linii) był po wpięciu `rower-wyglad.js` martwym kodem
+  — nadpisany, używany tylko przez siebie. Usunięty, żeby w repo był jeden rysunek roweru, a nie dwa do pomylenia.
+- Przypadkowa kopia `wspolne/wykresy.js` w korzeniu repo (z błędnego polecenia w sesji) — usunięta przed commitem.
+
+**Sondy:** nowa `testy/kreator.js` — 3700 kontroli (4 urządzenia + szerokości 320–1400 × 2 wysokości × 4 stany);
+„bez notatek” dostała 7 stanów kreatora, najechanie 13 pól. `sprzet.js` 7414, kafle 2254, najechanie 164,
+„bez notatek” 5089 — wszystko 0 błędów. **Mutacje: 11 złapanych, jedna ślepa (poprawiona):** „Zapisz” zawsze czynne, zapis
+nietrwały, zgubiona pamięć barw wzoru, błąd nazwy po samym kliknięciu, trenażer czynny, ucięty opis kół,
+Losuj bez reakcji na kursor, stara wielkość pisma nazwy, licznik niewidoczny przy pisaniu, segment bez
+poprawki dla SE, przewijanie pigułki pod scenę (pierwsza wersja tej kontroli była ślepa — gałąź kodu, którą
+sprawdzała, nigdy się nie uruchamiała; zastąpiona prawdziwym przypadkiem).
+

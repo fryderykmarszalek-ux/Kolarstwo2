@@ -66,10 +66,13 @@ wspolne/bmi.js                  BMI 13–99 lat: WHO 2007 + progi WHO dla doros�
 wspolne/talia.js                talia/wzrost (WHtR), NICE NG246
 wspolne/strefy-tetna.js         strefy tętna: 4 metody + własne
 wspolne/strefy-mocy.js          strefy mocy: Coggan z FTP / 20 min / rampy / CP + własne
-wspolne/sprzet.js               Sprzęt: model, zużycie części, rysunek roweru
+wspolne/sprzet.js               Sprzęt: model, zużycie części
 wspolne/sprzet-widok.js         Sprzęt: widok (zakładki A · B · C)
+wspolne/rower-wyglad.js         rower: katalog ram, kół, barw i wzorów, zapis k2.rowery, RYSUNEK (S.svg)
+wspolne/rower-kreator.js        kreator „Dostosuj rower” (widok-dziecko Sprzętu)
 archiwum/runda-{1,2,3}/         propozycje z rund, nietknięte
 docs/historia.md                pełna historia decyzji, błędów i sond
+docs/kreator-roweru.md          projekt kreatora roweru (układ, 10 ram, 10 kół, wzory)
 docs/*-research.md, burza-mozgow*.md, profil-pomysly.md   research i notatki
 testy/                          sondy Playwright i testy kalkulatorów — testy/README.md
 style/trener/index.html         przekierowanie ze starego adresu, zachowuje #widok
@@ -190,12 +193,40 @@ Research i limity: `docs/sprzet-research.md`. Wersje B Serwis i C Schemat usuni�
   i „Brak rowerów”.
 - **C · Wyposażenie:** trenażer i kask. **Garmin i pas tętna NIE tutaj** (→ Connectors); kreska
   licznika na rysunku roweru to rysunek.
-- **Kopia robocza do zamknięcia widoku, „Zapisz” wyłączone** — zapis powstanie razem z „Dodaj rower”.
+- **Usuwanie i „Wymieniono” — kopia robocza do zamknięcia widoku, „Zapisz” wyłączone** (zapis razem
+  z „Dodaj rower”). **Nazwa, rodzaj i wygląd roweru — trwale, przez kreator** (`k2.rowery`).
 - **Zużycie:** część w km = przebieg roweru − przebieg przy montażu (`odKm`); czasowa — od daty montażu.
   Wkrótce od 80% (`S.PROG_WKROTCE`), do wymiany od 100%. Limity w `S.CZESCI` ze źródłami; **klocki,
   owijka, kalibracja to wartości robocze do poprawy przez Fryderyka**.
 - Prawdziwe ze Stravy: nazwy, przebiegi, jazdy, czas, masy. Przykładowe: zużycie, ustawienie, kask.
   **TREK INDOOR ma na Stravie 7,0 kg — do sprawdzenia z Fryderykiem.** Kask ma własny rysunek.
+
+### Kreator roweru — „Dostosuj rower” (6.12.2026)
+Projekt: `docs/kreator-roweru.md`. Na razie tylko szosa.
+- **Wejście:** rysunek aktywnej karty w Garażu jest przyciskiem z pigułką **„Dostosuj”**. Na trenażerze
+  nieczynne (kłódka) do czasu kreatora trenażera. **„Dodaj rower” nadal nieczynne.**
+- **Widok-dziecko Sprzętu** (`sekcje.rower`, rodzic `sprzet`); okno rośnie do 1100 × 860. Po powrocie Garaż
+  ma tę samą kopię roboczą, rower i zakładkę. Fokus: dotyk → ‹ (bez klawiatury ekranowej), kursor → nazwa.
+- **Układ:** na górze **Szosa · Trenażer** (trenażer nieczynny). **Scena** = nazwa + duży rysunek + trzy
+  pigułki (model · koła · kolor; dotknięcie przełącza zakładkę i stawia zakładki na widoku, tuż pod sceną).
+  Scena **przyklejona**: szeroko lewa kolumna, wąsko nad opcjami. **Niski ekran wąsko (telefon) — ściśnięta,
+  ale przyklejona**: bez podglądu wybór barwy jest na ślepo. Szeroko i nisko — przewija się (byłaby wyższa
+  niż okno). Opcje w `.tp-podzakladki`: **Rama · Koła · Kolor**.
+- **Katalog w `rower-wyglad.js`, kod widoku nie zna modeli z nazwy:** 10 ram (każda z inną sylwetką),
+  10 zestawów kół, 20 barw + „Własny”, 10 wzorów z częściami, wykończenie Połysk · Mat · Metalik.
+  **Każdy wzór pamięta swoje barwy do zamknięcia kreatora**, jednolity — swoją barwę.
+- **Nazwa — najważniejsza, część sceny, nie zakładka.** 1–30 znaków: litery, cyfry, spacja, `- ' . / & +`.
+  Błąd po wyjściu z pola, **ale tylko gdy coś w nim wpisano** (samo kliknięcie obok nie „dotyka” pola);
+  znika na żywo. **Ołówek w spoczynku, licznik w tym samym miejscu przy pisaniu. Czcionka z szerokości
+  pola — domyślna nazwa mieści się w całości** (na iPadzie pionowo i na SE była ucięta). Nazwa stoi też na
+  rurze dolnej rysunku, na żywo.
+- **Losuj:** rama, koła, malowanie; nazwa zostaje. Podgląd od razu, Garaż dopiero po „Zapisz”.
+- **Zapis `k2.rowery`** (nazwa, rodzaj, wygląd na rower) — wariant B: wybory, nie rysunek. Zepsuty zapis →
+  wartości domyślne. **Rysunek roweru wszędzie z `S.svg` w `rower-wyglad.js`** (każdy z własnym `id`, bo
+  `<defs>` na jednej stronie muszą mieć różne identyfikatory).
+- **NIE COFAĆ:** reguły CSS dla najwęższego ekranu stoją **na końcu sekcji** (wyżej bazowe je nadpisywały);
+  kontener kreatora jest **nazwany** (`rk`), bo pole nazwy jest drugim kontenerem; `.rk-scena-w` daje
+  **biały podkład** przyklejonej scenie (przez jej zaokrąglone rogi prześwitywały opcje).
 
 ### Budowa ciała
 - Wzrost 100–250 cm, masa 20–300 kg, przecinek lub kropka, jedno miejsce po przecinku.
@@ -258,9 +289,8 @@ nic nie jest decyzją. **Danych zdrowotnych nigdy do repo** (publiczne).
 ## 5b. NA CZYM STANĘLIŚMY — 6.12.2026
 
 - **Zrobione:** okno profilu — edycja, zdjęcie, data, Budowa ciała (BMI, WHtR, dziennik masy), Strefy
-  (Tętno, Moc), trzy kafle, Sprzęt A · B · C (6.12: nowy nagłówek karty, poprawka czerwonego „Usuń”).
-- **Następny krok w Sprzęcie:** działanie „Dodaj rower”, razem z zapisem. Fryderyk ma własny pomysł
-  na bibliotekę rowerów.
+  (Tętno, Moc), trzy kafle, Sprzęt A · B · C, **kreator roweru dla szosy** (6.12: rama, koła, kolor, nazwa).
+- **Następny krok w Sprzęcie:** kreator **trenażera** („trenażerowe zrobimy zaraz”), potem „Dodaj rower”.
 - **Do sprawdzenia na iPadzie:** przewijanie kółkiem nad kartami; format pola daty w dzienniku.
 - **Otwarte pytania:** „Moc progowa” — okienko z wyliczonym progiem (jest) czy drugie pole do wpisania?
   TREK INDOOR 7,0 kg?

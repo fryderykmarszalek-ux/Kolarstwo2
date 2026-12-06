@@ -67,6 +67,11 @@ let ok = 0, zle = 0; const T = (w, o) => { if (w) ok++; else { zle++; console.lo
     await klik('.tp-edytuj'); await klik('[data-plec="n"]'); await p.fill('#tp-ur-r', '2010'); await klik('[type=submit]'); await klik('[data-sekcja="cialo"]'); await sprawdz('budowa ciała — bez płci');
     // Sprzęt — A Garaż · B Części · C Wyposażenie (5.12.2026)
     await klik('[data-akcja="anuluj"]'); await klik('[data-sekcja="sprzet"]'); await sprawdz('sprzęt — A');
+    // kreator roweru (6.12.2026)
+    await klik('.sp-a-karta.aktywna .sp-a-rys'); await sprawdz('kreator — rama'); await klik('.rk-zak [data-zak="kola"]'); await sprawdz('kreator — koła');
+    await klik('.rk-zak [data-zak="kolor"]'); await sprawdz('kreator — kolor jednolity'); await klik('.rk-tryb [data-w="wzor"]'); await sprawdz('kreator — wzór');
+    await klik('.rk-sloty [data-w="1"]'); await sprawdz('kreator — część wzoru'); await p.fill('#rk-nazwa', 'Zła<nazwa'); await klik('.rk-zak [data-zak="rama"]'); await sprawdz('kreator — zły znak w nazwie');
+    await p.fill('#rk-nazwa', ''); await klik('[type=submit]'); await sprawdz('kreator — pusta nazwa'); await klik('[data-akcja="anuluj"]');
     await klik('.sp-a-kropki [data-i="2"]'); await p.waitForTimeout(300); await sprawdz('sprzęt — A, Dodaj rower');
     await klik('.sp-a-kropki [data-i="0"]'); await p.waitForTimeout(300); await klik('.sp-a-karta.aktywna .sp-a-usun'); await sprawdz('sprzęt — A, pytanie o usunięcie roweru');
     await klik('#tp-pyt-rower [data-odp="tak"]'); await sprawdz('sprzęt — A, pasek Cofnij'); await klik('.sp-toast button');
